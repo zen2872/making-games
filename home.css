@@ -2,7 +2,7 @@ body {
   background-color: #161B5C;
 }
 
-h1 {
+h1.MainTitle {
   color: #F7FFFC;
   font-weight: bold;
 }
