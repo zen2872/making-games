@@ -4,5 +4,8 @@ body {
 
 h1.MainTitle {
   color: #F7FFFC;
-  font-weight: bold;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 800;
+  font-style: normal;
 }
