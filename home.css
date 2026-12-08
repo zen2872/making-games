@@ -5,7 +5,8 @@ body {
 h1.MainTitle {
   color: #F7FFFC;
   font-family: "Plus Jakarta Sans", sans-serif;
-  font-optical-sizing: auto;
   font-weight: 800;
-  font-style: normal;
+  font-size: 64px; /* ← 文字を大きくする */
+  line-height: 1.1; /* ← 行間を詰めて迫力を出す */
+  letter-spacing: -0.02em; /* ← 文字の間隔を少し詰める */
 }
