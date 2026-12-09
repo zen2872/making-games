@@ -2,4 +2,4 @@
 Let's make funny games!
 
 # html pages
-* [home](home/index.html)
+* [home](index.html)
