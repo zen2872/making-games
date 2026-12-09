@@ -2,4 +2,4 @@
 Let's make funny games!
 
 # home page
-* [home](https://github.io)
+* [home](https://zen2872.github.io/making-games/home/index.html)
