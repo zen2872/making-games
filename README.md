@@ -2,4 +2,4 @@
 Let's make funny games!
 
 # html pages
-* [home](index.html)
+* [home](https://github.io/making-games/home/index.html)
