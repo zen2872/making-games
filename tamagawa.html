@@ -44,9 +44,11 @@
       box-shadow: 0 0 30px rgba(255, 0, 85, 0.8);
       animation: pulse 1.2s infinite; /* ドクドク脈打つアニメーション */
     }
-    #play-btn:active {
-      transform: scale(0.95);
-    }
+#play-btn {
+      padding: 25px 45px;  /* ← ボタンの内側の余白（少し小さくした） */
+      font-size: 24px;     /* ← 文字の大きさ（36px から 24px に変更） */
+}
+  
     @keyframes pulse {
       0% { transform: scale(1); }
       50% { transform: scale(1.08); }
@@ -58,7 +60,7 @@
 
   <!-- 最初から画面いっぱいに覆うデカデカボタン -->
   <div id="overlay">
-    <button id="play-btn">▶ 再生する（音量注意）</button>
+    <button id="play-btn"> ► 再生する(音が小さいので音量大きめがおすすめ)</button>
   </div>
 
   <!-- 動画本体 -->
