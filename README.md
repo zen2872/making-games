@@ -3,4 +3,4 @@ Let's make funny games!
 
 # home page
 * [home](https://zen2872.github.io/making-games/home/index.html)
-* [tamagawa](https://zen2872.github.io/making-games/tamagawa.html)
+* [tama](https://zen2872.github.io/making-games/tama.html)
