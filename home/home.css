@@ -85,5 +85,5 @@ h1.MainTitle {
   width: 100%;
   height: 100%;
   /* bodyの背景色 #120D61 に合わせて馴染むように微調整しました */
-  background: linear-gradient(90deg, #120D61 0%, rgba(18, 13, 97, 0.3) 40%, transparent 100%);
+  background: linear-gradient(90deg, #0F0B4D 0%, rgba(18, 13, 97, 0.3) 40%, transparent 100%);
 }
