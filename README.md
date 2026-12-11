@@ -4,4 +4,4 @@ Let's make funny games!
 # home page
 * [home](https://zen2872.github.io/making-games/home/index.html)
 # minesweeper
-* [tama](https://zen2872.github.io/making-games/tama.html)
+* [tama](https://zen2872.github.io/making-games/tamagaha.html)
