@@ -4,40 +4,39 @@ class Program
 {
     static void Main()
     {
-        Random random = new Random();
-        int targetNumber = random.Next(1, 101); // 1〜100のランダムな正解を生成
-        int attempts = 0;
-        int guess = 0;
+        string[] hands = { "グー", "チョキ", "パー" };
+        Random rand = new Random();
+        int winCount = 0;
 
-        Console.WriteLine("=== 数当てゲーム (1〜100) ===");
+        Console.WriteLine("=== 3回勝ったらクリア！じゃんけんゲーム ===");
 
-        // ゲームループ（正解するまで繰り返す）
-        while (guess != targetNumber)
+        while (winCount < 3)
         {
-            Console.Write("数字を入力してください: ");
-            string input = Console.ReadLine();
-
-            // 数値に変換できるかチェック
-            if (!int.TryParse(input, out guess))
+            Console.Write("\n出す手を選んでください (0:グー, 1:チョキ, 2:パー): ");
+            if (!int.TryParse(Console.ReadLine(), out int player) || player < 0 || player > 2)
             {
-                Console.WriteLine("有効な数字を入力してください。");
+                Console.WriteLine("0〜2の数字を入力してください。");
                 continue;
             }
 
-            attempts++;
+            int cpu = rand.Next(0, 3);
+            Console.WriteLine($"あなた: {hands[player]} vs コンピュータ: {hands[cpu]}");
 
-            if (guess < targetNumber)
+            if (player == cpu)
             {
-                Console.WriteLine("もっと大きい数字です！");
+                Console.WriteLine("あいこ！");
             }
-            else if (guess > targetNumber)
+            else if ((player == 0 && cpu == 1) || (player == 1 && cpu == 2) || (player == 2 && cpu == 0))
             {
-                Console.WriteLine("もっと小さい数字です！");
+                winCount++;
+                Console.WriteLine($"勝ち！ (現在 {winCount} 勝)");
             }
             else
             {
-                Console.WriteLine($"正解！ {attempts} 回目でクリアしました！");
+                Console.WriteLine("負け…！");
             }
         }
+
+        Console.WriteLine("\n3勝達成！ゲームクリア！");
     }
 }
