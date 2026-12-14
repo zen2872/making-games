@@ -1,0 +1,43 @@
+using System;
+
+class Program
+{
+    static void Main()
+    {
+        Random random = new Random();
+        int targetNumber = random.Next(1, 101); // 1〜100のランダムな正解を生成
+        int attempts = 0;
+        int guess = 0;
+
+        Console.WriteLine("=== 数当てゲーム (1〜100) ===");
+
+        // ゲームループ（正解するまで繰り返す）
+        while (guess != targetNumber)
+        {
+            Console.Write("数字を入力してください: ");
+            string input = Console.ReadLine();
+
+            // 数値に変換できるかチェック
+            if (!int.TryParse(input, out guess))
+            {
+                Console.WriteLine("有効な数字を入力してください。");
+                continue;
+            }
+
+            attempts++;
+
+            if (guess < targetNumber)
+            {
+                Console.WriteLine("もっと大きい数字です！");
+            }
+            else if (guess > targetNumber)
+            {
+                Console.WriteLine("もっと小さい数字です！");
+            }
+            else
+            {
+                Console.WriteLine($"正解！ {attempts} 回目でクリアしました！");
+            }
+        }
+    }
+}
