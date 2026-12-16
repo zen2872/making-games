@@ -1,1 +1,83 @@
-aaa
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURA CALENDAR - Simple</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- ヘッダー -->
+    <header class="header">
+      <div>
+        <h1>AURA CALENDAR</h1>
+        <p class="subtitle">予定を入れるほど色づくカレンダー</p>
+      </div>
+      <div class="controls">
+        <button id="prevMonthBtn" class="btn">◀</button>
+        <h2 id="monthLabel">2026年 12月</h2>
+        <button id="nextMonthBtn" class="btn">▶</button>
+        <button id="randomBtn" class="btn accent">✨ ランダム予定</button>
+      </div>
+    </header>
+
+    <!-- 今月のオーラバランス -->
+    <section class="balance-panel">
+      <div class="balance-header">
+        <span>今月のオーラバランス</span>
+        <span id="totalEnergyLabel">ワクワク総量: 0 ⚡</span>
+      </div>
+      <!-- 色の割合が伸び縮みするバー -->
+      <div id="balanceBar" class="balance-bar"></div>
+      <!-- 凡例 -->
+      <div id="balanceLegend" class="balance-legend"></div>
+    </section>
+
+    <!-- カレンダー本体 -->
+    <main class="calendar-wrapper">
+      <div class="weekdays">
+        <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+      </div>
+      <div id="calendarGrid" class="calendar-grid"></div>
+    </main>
+  </div>
+
+  <!-- 予定追加モーダル -->
+  <div id="modalOverlay" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalDateTitle">2026年12月16日</h3>
+        <button id="closeModalBtn" class="close-btn">✕</button>
+      </div>
+
+      <!-- その日の予定リスト -->
+      <ul id="eventList" class="event-list"></ul>
+
+      <!-- 新規予定フォーム -->
+      <form id="eventForm" class="event-form">
+        <input type="text" id="eventTitle" placeholder="予定を入力（例：カフェで読書）" required />
+        
+        <div class="form-row">
+          <label>カテゴリ（オーラの色）</label>
+          <select id="eventCategory">
+            <option value="fun">🎉 遊び・趣味（ピンク）</option>
+            <option value="work">💼 仕事・勉強（ブルー）</option>
+            <option value="relax">🌿 リラックス（グリーン）</option>
+            <option value="idea">💡 ひらめき（イエロー）</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <label>ワクワク度: <span id="energyValue">3</span> ⚡</label>
+          <input type="range" id="eventEnergy" min="1" max="5" value="3" />
+        </div>
+
+        <button type="submit" class="btn submit-btn">オーラを灯す</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
