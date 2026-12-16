@@ -6,5 +6,5 @@ Let's make funny games!
 # minesweeper
 * [tama](https://zen2872.github.io/making-games/tamagawa/tamagaha.html)
 
-#calendar
+# calendar
 * [ca](https://zen2872.github.io/making-games/calendar/calendar.html)
