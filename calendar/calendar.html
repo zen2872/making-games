@@ -3,43 +3,63 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AURA CALENDAR - Simple</title>
+  <title>ORBIT CALENDAR - 進化する軌道カレンダー</title>
   <link rel="stylesheet" href="calendar.css" />
 </head>
-<body>
+<body class="stage-1">
+  <!-- 背景の星屑パーティクル用 -->
+  <div id="starfield" class="starfield"></div>
+
   <div class="app">
     <!-- ヘッダー -->
     <header class="header">
       <div>
-        <h1>AURA CALENDAR</h1>
-        <p class="subtitle">予定を入れるほど色づくカレンダー</p>
+        <div class="title-row">
+          <h1>ORBIT CALENDAR</h1>
+          <span id="cosmosBadge" class="cosmos-badge">Lv.1 静寂の星雲</span>
+        </div>
+        <p class="subtitle">予定を入れるほど宇宙が進化し、星座が浮かび上がるカレンダー</p>
       </div>
       <div class="controls">
         <button id="prevMonthBtn" class="btn">◀</button>
         <h2 id="monthLabel">2026年 12月</h2>
         <button id="nextMonthBtn" class="btn">▶</button>
-        <button id="randomBtn" class="btn accent">✨ ランダム予定</button>
+        <button id="randomBtn" class="btn accent">🪐 惑星を誕生させる</button>
       </div>
     </header>
 
-    <!-- 今月のオーラバランス -->
+    <!-- オーラバランス＆進化ゲージ -->
     <section class="balance-panel">
       <div class="balance-header">
         <span>今月のオーラバランス</span>
-        <span id="totalEnergyLabel">ワクワク総量: 0 ⚡</span>
+        <span id="totalEnergyLabel">引力エネルギー: 0 / 10 ⚡（次の進化まで 10）</span>
       </div>
-      <!-- 色の割合が伸び縮みするバー -->
       <div id="balanceBar" class="balance-bar"></div>
-      <!-- 凡例 -->
       <div id="balanceLegend" class="balance-legend"></div>
     </section>
 
-    <!-- カレンダー本体 -->
-    <main class="calendar-wrapper">
-      <div class="weekdays">
-        <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+    <!-- 軌道キャンバス領域 -->
+    <main class="orbit-stage">
+      <!-- 惑星同士を結ぶ星座SVGレイヤー -->
+      <svg id="constellationSvg" class="constellation-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+
+      <!-- 中央の太陽（予定の量で成長する） -->
+      <div id="sunCore" class="sun-core">
+        <span id="sunMonthText">12月</span>
+        <small id="sunCountText">0 惑星</small>
       </div>
-      <div id="calendarGrid" class="calendar-grid"></div>
+
+      <!-- 同心円リング -->
+      <div class="orbit-ring ring-1"></div>
+      <div class="orbit-ring ring-2"></div>
+      <div class="orbit-ring ring-3"></div>
+      <div class="orbit-ring ring-4"></div>
+
+      <!-- 日付ノード -->
+      <div id="orbitNodes" class="orbit-nodes"></div>
+
+      <!-- ホバー時のプレビューラベル -->
+      <div id="hoverTooltip" class="hover-tooltip hidden"></div>
     </main>
   </div>
 
@@ -47,33 +67,31 @@
   <div id="modalOverlay" class="modal-overlay hidden">
     <div class="modal">
       <div class="modal-header">
-        <h3 id="modalDateTitle">2026年12月16日</h3>
+        <h3 id="modalDateTitle">2026年12月17日</h3>
         <button id="closeModalBtn" class="close-btn">✕</button>
       </div>
 
-      <!-- その日の予定リスト -->
       <ul id="eventList" class="event-list"></ul>
 
-      <!-- 新規予定フォーム -->
       <form id="eventForm" class="event-form">
-        <input type="text" id="eventTitle" placeholder="予定を入力（例：カフェで読書）" required />
+        <input type="text" id="eventTitle" placeholder="予定を入力（例：深夜のドライブ）" required />
         
         <div class="form-row">
-          <label>カテゴリ（オーラの色）</label>
+          <label>惑星タイプ（オーラカラー）</label>
           <select id="eventCategory">
-            <option value="fun">🎉 遊び・趣味（ピンク）</option>
-            <option value="work">💼 仕事・勉強（ブルー）</option>
-            <option value="relax">🌿 リラックス（グリーン）</option>
-            <option value="idea">💡 ひらめき（イエロー）</option>
+            <option value="fun">🎉 遊び・趣味（ネオンピンク）</option>
+            <option value="work">💼 仕事・挑戦（サイバーブルー）</option>
+            <option value="relax">🌿 リラックス（エメラルド）</option>
+            <option value="idea">💡 ひらめき（サンライト）</option>
           </select>
         </div>
 
         <div class="form-row">
-          <label>ワクワク度: <span id="energyValue">3</span> ⚡</label>
+          <label>惑星の大きさ（ワクワク度）: <span id="energyValue">3</span> ⚡</label>
           <input type="range" id="eventEnergy" min="1" max="5" value="3" />
         </div>
 
-        <button type="submit" class="btn submit-btn">オーラを灯す</button>
+        <button type="submit" class="btn submit-btn">軌道に打ち上げる</button>
       </form>
     </div>
   </div>
