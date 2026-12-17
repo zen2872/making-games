@@ -3,8 +3,12 @@ Let's make funny games!
 
 # home page
 * [home](https://zen2872.github.io/making-games/home/index.html)
-# minesweeper
-* [tama](https://zen2872.github.io/making-games/tamagawa/tamagaha.html)
+
+# studytimer
+* [<<<<OOO00oostudytimeroo00OOO>>>>](https://zen2872.github.io/making-games/studytimer/studytimer.html)
 
 # calendar
 * [ca](https://zen2872.github.io/making-games/calendar/calendar.html)
+
+# minesweeper
+* [tama](https://zen2872.github.io/making-games/tamagawa/tamagaha.html)
