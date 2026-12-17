@@ -20,12 +20,13 @@ const appId = typeof __app_id !== 'undefined' ? __app_id : 'study-timer-default'
 const firebaseConfig = typeof __firebase_config !== 'undefined'
     ? JSON.parse(__firebase_config)
     : {
-        apiKey: "YOUR_API_KEY",
-        authDomain: "YOUR_PROJECT.firebaseapp.com",
-        projectId: "YOUR_PROJECT_ID",
-        storageBucket: "YOUR_PROJECT.appspot.com",
-        messagingSenderId: "YOUR_SENDER_ID",
-        appId: "YOUR_APP_ID"
+        apiKey: "AIzaSyBtIMUvtAKs9hE4G7NntAn1AlQjL_pG9sM",
+        authDomain: "studytimer-2bbdc.firebaseapp.com",
+        projectId: "studytimer-2bbdc",
+        storageBucket: "studytimer-2bbdc.firebasestorage.app",
+        messagingSenderId: "137646356764",
+        appId: "1:137646356764:web:5b0508ef96e2ce8c3c22d9",
+        measurementId: "G-SZQVGM3BSN"
     };
 
 let app = null;
