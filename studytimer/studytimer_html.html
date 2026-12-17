@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="navy">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Timer - 勉強タイマー</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Chakra Petch (デジタル感・シャープ), JetBrains Mono (等幅), Inter & Noto Sans JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- 外部CSS -->
+    <link rel="stylesheet" href="timer.css">
+</head>
+<body class="antialiased selection:bg-blue-500 selection:text-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
+        <!-- ヘッダー -->
+        <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl theme-hero flex items-center justify-center shadow-lg">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Study Timer</h1>
+                    <p class="text-xs theme-text-muted">学習時間を記録・可視化する集中タイマー</p>
+                </div>
+            </div>
+
+            <!-- テーマ切り替えスウォッチ（7種類） -->
+            <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+                <!-- ログイン / アカウント同期ボタン -->
+                <button id="authOpenBtn" type="button" class="theme-card rounded-full px-3.5 py-2 flex items-center gap-1.5 text-xs font-semibold hover:opacity-90 transition-all shadow-sm">
+                    <span id="authStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span id="authBtnText">ログイン / 同期</span>
+                </button>
+
+                <div class="theme-card rounded-full px-3.5 py-2 flex items-center gap-2.5 shadow-sm">
+                    <span class="text-xs font-medium theme-text-muted hidden sm:inline">テーマ</span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" data-theme-set="black" title="ブラック" aria-label="ブラック" class="theme-swatch w-6 h-6 rounded-full border-2 border-slate-500/40 bg-[#09090b]"></button>
+                        <button type="button" data-theme-set="navy" title="ネイビー (#080F48)" aria-label="ネイビー" class="theme-swatch w-6 h-6 rounded-full border-2 border-slate-400/50 bg-[#080F48]"></button>
+                        <button type="button" data-theme-set="white" title="ホワイト" aria-label="ホワイト" class="theme-swatch w-6 h-6 rounded-full border-2 border-slate-400/50 bg-[#ffffff]"></button>
+                        <button type="button" data-theme-set="forest" title="フォレスト" aria-label="フォレスト" class="theme-swatch w-6 h-6 rounded-full border-2 border-slate-500/40 bg-[#0d1f1a]"></button>
+                        <button type="button" data-theme-set="warm" title="ウォーム" aria-label="ウォーム" class="theme-swatch w-6 h-6 rounded-full border-2 border-slate-400/50 bg-[#f6f1e9]"></button>
+                        <button type="button" data-theme-set="amethyst" title="アメジスト" aria-label="アメジスト" class="theme-swatch w-6 h-6 rounded-full border-2 border-slate-500/40 bg-[#181028]"></button>
+                        <button type="button" data-theme-set="dynamic" title="ダイナミック（勉強時間で変化）" aria-label="ダイナミック" class="theme-swatch w-6 h-6 rounded-full border-2 border-slate-400/50" style="background: linear-gradient(135deg, #ffffff 0%, #bae6fd 35%, #ddd6fe 70%, #fbcfe8 100%);"></button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 上段：累計勉強時間カード（2列） -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+            <div class="theme-hero rounded-2xl p-5 shadow-lg relative overflow-hidden">
+                <div class="relative z-10">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs sm:text-sm font-medium opacity-90">全期間の累計勉強時間</span>
+                        <span class="text-[11px] bg-white/20 px-2 py-0.5 rounded-full">自動保存</span>
+                    </div>
+                    <div id="totalAllTimeDisplay" class="font-display text-3xl sm:text-4xl font-bold tracking-wider">00:00:00</div>
+                </div>
+            </div>
+            <div class="theme-card rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs sm:text-sm font-medium theme-text-secondary">今日の勉強時間</span>
+                    <span id="todayDateLabel" class="text-xs theme-text-muted">--/--</span>
+                </div>
+                <div id="totalTodayDisplay" class="font-display text-3xl sm:text-4xl font-bold tracking-wider theme-accent-text">00:00:00</div>
+            </div>
+        </section>
+
+        <!-- メイン3カラム：左（目標メーター） / 中央（タイマー） / 右（メモ・ToDo） -->
+        <main class="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-6 items-stretch">
+            <!-- 左：今日の勉強目標メーター（縦長） -->
+            <section class="lg:col-span-3 theme-card rounded-3xl p-5 shadow-sm flex flex-col items-center justify-between">
+                <div class="w-full flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold flex items-center gap-1.5">
+                        <svg class="w-4 h-4 theme-accent-text" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                        目標メーター
+                    </h2>
+                    <span id="goalPercentText" class="font-display text-lg font-bold theme-accent-text">0%</span>
+                </div>
+
+                <!-- 縦長ゲージ -->
+                <div class="flex items-end justify-center gap-3 w-full my-2 flex-1 min-h-[240px]">
+                    <div class="relative h-60 w-14 sm:w-16 rounded-2xl theme-subtle overflow-hidden p-1 shadow-inner flex items-end" id="meterContainer">
+                        <div id="meterFill" class="meter-fill w-full rounded-xl" style="height: 0%;"></div>
+                    </div>
+                    <!-- 目盛り -->
+                    <div class="h-60 flex flex-col justify-between text-[11px] font-mono-num theme-text-muted py-1">
+                        <span>100%</span>
+                        <span>75%</span>
+                        <span>50%</span>
+                        <span>25%</span>
+                        <span>0%</span>
+                    </div>
+                </div>
+
+                <div class="w-full text-center mt-3 space-y-1.5">
+                    <div id="goalAchievedBadge" class="hidden inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+                        GOAL ACHIEVED!
+                    </div>
+                    <p class="text-xs theme-text-muted">目標：<span id="goalLabelText" class="font-mono-num font-semibold theme-text-secondary">3時間00分</span></p>
+                    <p id="goalRemainingText" class="text-xs font-medium theme-text-secondary">あと 03:00:00</p>
+                </div>
+            </section>
+
+            <!-- 中央：現在時刻 & ストップウォッチ -->
+            <section id="timerCard" class="lg:col-span-5 theme-card rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col items-center justify-between transition-all duration-300">
+                <!-- 現在時刻とステータス -->
+                <div class="w-full flex items-center justify-between mb-4">
+                    <div id="statusBadge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold theme-subtle theme-text-muted">
+                        <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                        <span id="statusText">待機中</span>
+                    </div>
+                    <div class="text-right">
+                        <div id="currentDate" class="text-[11px] theme-text-muted">----/--/-- (-)</div>
+                        <div id="currentClock" class="font-display text-lg font-semibold tracking-wider leading-tight">00:00:00</div>
+                    </div>
+                </div>
+
+                <!-- メインタイマー数字 -->
+                <div class="my-6 sm:my-10 text-center w-full">
+                    <div id="timerDisplay" class="font-display text-5xl sm:text-6xl xl:text-7xl font-bold tracking-wider select-none transition-all duration-300">
+                        00:00:00
+                    </div>
+                    <div id="timerMsDisplay" class="font-mono-num text-sm theme-text-muted mt-1 tracking-widest">
+                        .00
+                    </div>
+                </div>
+
+                <!-- 操作ボタン -->
+                <div class="w-full flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <button id="startPauseBtn" type="button" class="w-full sm:w-auto flex-1 py-3.5 px-6 rounded-2xl font-bold text-base theme-accent-btn shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2">
+                        <svg id="startIcon" class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"></path>
+                        </svg>
+                        <svg id="pauseIcon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M5.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75A.75.75 0 007.25 3h-1.5zM12.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75a.75.75 0 00-.75-.75h-1.5z"></path>
+                        </svg>
+                        <span id="startPauseText">スタート</span>
+                    </button>
+
+                    <button id="saveResetBtn" type="button" class="w-full sm:w-auto py-3.5 px-5 rounded-2xl font-semibold text-sm theme-subtle hover:opacity-90 transition-all active:scale-95 flex items-center justify-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                        記録してリセット
+                    </button>
+                </div>
+            </section>
+
+            <!-- 右：今日のメモ / ToDoリスト -->
+            <section class="lg:col-span-4 theme-card rounded-3xl p-5 shadow-sm flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold flex items-center gap-1.5">
+                        <svg class="w-4 h-4 theme-accent-text" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                        </svg>
+                        今日のメモ / ToDo
+                    </h2>
+                    <span id="todoCountBadge" class="text-[11px] font-mono-num theme-text-muted">0/0 完了</span>
+                </div>
+
+                <!-- ToDo追加フォーム -->
+                <form id="todoForm" class="flex gap-2 mb-3">
+                    <input id="todoInput" type="text" placeholder="今日やることを追加..." class="flex-1 min-w-0 rounded-xl px-3 py-2 text-sm theme-subtle focus:outline-none focus:ring-2 focus:ring-blue-500/50 placeholder:opacity-60">
+                    <button type="submit" class="px-3.5 py-2 rounded-xl text-sm font-semibold theme-accent-btn transition-all active:scale-95 shrink-0">追加</button>
+                </form>
+
+                <!-- ToDoリスト -->
+                <ul id="todoList" class="space-y-1.5 max-h-40 overflow-y-auto pr-1 mb-3">
+                    <!-- JSで描画 -->
+                </ul>
+
+                <!-- 自由メモ欄 -->
+                <div class="flex-1 flex flex-col mt-auto">
+                    <label for="freeMemo" class="text-xs font-medium theme-text-muted mb-1">自由メモ（自動保存）</label>
+                    <textarea id="freeMemo" rows="3" placeholder="気づいたことや勉強のメモを自由に書けます..." class="w-full flex-1 rounded-xl p-3 text-sm theme-subtle resize-none focus:outline-none focus:ring-2 focus:ring-blue-500/50 placeholder:opacity-60"></textarea>
+                </div>
+            </section>
+        </main>
+
+        <!-- 下段：目標設定・チャイム設定 & 勉強履歴 -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- 設定パネル -->
+            <div class="lg:col-span-5 theme-card rounded-2xl p-5 shadow-sm space-y-5">
+                <div>
+                    <h3 class="text-sm font-bold mb-3 flex items-center gap-1.5">
+                        <svg class="w-4 h-4 theme-accent-text" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+                        </svg>
+                        1日の勉強目標時間
+                    </h3>
+                    <!-- プリセット -->
+                    <div class="flex flex-wrap gap-2 mb-3">
+                        <button type="button" data-goal-preset="60" class="goal-preset px-3 py-1.5 rounded-lg text-xs font-semibold theme-subtle hover:opacity-80">1h</button>
+                        <button type="button" data-goal-preset="120" class="goal-preset px-3 py-1.5 rounded-lg text-xs font-semibold theme-subtle hover:opacity-80">2h</button>
+                        <button type="button" data-goal-preset="180" class="goal-preset px-3 py-1.5 rounded-lg text-xs font-semibold theme-subtle hover:opacity-80">3h</button>
+                        <button type="button" data-goal-preset="300" class="goal-preset px-3 py-1.5 rounded-lg text-xs font-semibold theme-subtle hover:opacity-80">5h</button>
+                        <button type="button" data-goal-preset="480" class="goal-preset px-3 py-1.5 rounded-lg text-xs font-semibold theme-subtle hover:opacity-80">8h</button>
+                    </div>
+                    <!-- カスタム入力 -->
+                    <div class="flex items-center gap-2">
+                        <input id="goalHoursInput" type="number" min="0" max="23" value="3" class="w-16 rounded-lg px-2.5 py-1.5 text-sm font-mono-num theme-subtle text-center">
+                        <span class="text-xs theme-text-secondary">時間</span>
+                        <input id="goalMinutesInput" type="number" min="0" max="59" value="0" class="w-16 rounded-lg px-2.5 py-1.5 text-sm font-mono-num theme-subtle text-center">
+                        <span class="text-xs theme-text-secondary">分</span>
+                        <button id="applyGoalBtn" type="button" class="ml-auto px-3.5 py-1.5 rounded-lg text-xs font-semibold theme-accent-btn">設定</button>
+                    </div>
+                </div>
+
+                <hr class="border-slate-500/20">
+
+                <!-- 1時間ごとのチャイム設定 -->
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-sm font-bold">1時間ごとのチャイム音</div>
+                        <div class="text-xs theme-text-muted">今日の累計が1時間増えるたびに通知</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="testSoundBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium theme-subtle hover:opacity-80">テスト</button>
+                        <button id="toggleSoundBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold theme-accent-btn">ON</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 勉強履歴 -->
+            <div class="lg:col-span-7 theme-card rounded-2xl p-5 shadow-sm flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-bold flex items-center gap-1.5">
+                        <svg class="w-4 h-4 theme-accent-text" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        勉強履歴
+                    </h3>
+                    <button id="clearHistoryBtn" type="button" class="text-xs text-rose-400 hover:text-rose-300 font-medium">全データをリセット</button>
+                </div>
+
+                <div class="overflow-y-auto max-h-52 pr-1">
+                    <ul id="historyList" class="space-y-2">
+                        <!-- JSで描画 -->
+                    </ul>
+                    <div id="emptyHistoryMsg" class="text-center py-8 text-xs theme-text-muted">
+                        まだ記録がありません。「記録してリセット」を押すとここに保存されます。
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 最下段：今日はなんの日？ & 今日の一言（名言） -->
+        <footer class="grid grid-cols-1 lg:grid-cols-12 gap-5 mt-5">
+            <!-- 今日はなんの日？ -->
+            <div class="lg:col-span-5 theme-card rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-sm font-bold flex items-center gap-1.5">
+                            <svg class="w-4 h-4 theme-accent-text" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                            今日はなんの日？
+                        </h3>
+                        <span id="todayEventDateBadge" class="text-[11px] font-mono-num px-2 py-0.5 rounded-full theme-subtle theme-text-muted">--/--</span>
+                    </div>
+                    <div id="todayEventTitle" class="text-base font-bold theme-accent-text mb-1.5">---</div>
+                    <p id="todayEventDesc" class="text-xs sm:text-sm theme-text-secondary leading-relaxed">---</p>
+                </div>
+            </div>
+
+            <!-- 今日の一言（日替わり名言） -->
+            <div class="lg:col-span-7 theme-card rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-sm font-bold flex items-center gap-1.5">
+                            <svg class="w-4 h-4 theme-accent-text" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"></path>
+                            </svg>
+                            今日の一言（日替わり名言）
+                        </h3>
+                        <span id="quoteMetaBadge" class="text-[11px] px-2.5 py-0.5 rounded-full theme-subtle theme-text-muted">---</span>
+                    </div>
+
+                    <!-- 原文（英語や外国語の場合に表示） -->
+                    <blockquote id="quoteOriginal" class="text-sm sm:text-base font-semibold italic leading-relaxed mb-1.5">---</blockquote>
+                    <!-- 日本語訳（原文が外国語の場合に下に表示） -->
+                    <p id="quoteJapanese" class="text-xs sm:text-sm font-medium theme-accent-text mb-2.5 leading-relaxed">---</p>
+                    <!-- 人物・国・ちょっとした解説 -->
+                    <div class="theme-subtle rounded-xl p-3 text-xs theme-text-secondary leading-relaxed space-y-1">
+                        <div class="font-bold">
+                            — <span id="quoteAuthor">---</span>
+                            <span id="quoteCountry" class="font-normal theme-text-muted ml-1"></span>
+                        </div>
+                        <p id="quoteNote" class="theme-text-muted">---</p>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- カスタム確認モーダル（confirm()の代わり） -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="theme-card rounded-2xl p-6 max-w-sm w-full shadow-2xl">
+            <h3 class="text-base font-bold mb-2">全データをリセットしますか？</h3>
+            <p class="text-xs theme-text-muted mb-5">これまでの累計勉強時間、履歴、計測中のタイマーがすべて消去されます。この操作は元に戻せません。</p>
+            <div class="flex justify-end gap-2">
+                <button id="cancelModalBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold theme-subtle">キャンセル</button>
+                <button id="confirmResetBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white">リセットする</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ログイン / 新規登録モーダル（複数デバイス同期用） -->
+    <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="theme-card rounded-2xl p-6 max-w-sm w-full shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 id="authModalTitle" class="text-base font-bold">ログインして同期</h3>
+                <button id="authCloseBtn" type="button" class="text-lg theme-text-muted hover:opacity-80 leading-none">×</button>
+            </div>
+            <p class="text-xs theme-text-muted mb-4">ユーザー名とパスワードを設定すると、パソコンとスマホで勉強時間・履歴・ToDoを共有できます。</p>
+
+            <!-- ログイン済みの表示 -->
+            <div id="authLoggedInPanel" class="hidden space-y-4">
+                <div class="theme-subtle rounded-xl p-3 text-xs space-y-1">
+                    <div class="theme-text-muted">ログイン中のユーザー名</div>
+                    <div id="authCurrentUser" class="font-bold text-sm theme-accent-text break-all">---</div>
+                    <div id="authSyncState" class="text-[11px] text-emerald-400">● クラウド同期ON</div>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button id="authLogoutBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white">ログアウト</button>
+                </div>
+            </div>
+
+            <!-- 未ログインのフォーム -->
+            <form id="authForm" class="space-y-3">
+                <div>
+                    <label for="authUsername" class="block text-xs font-medium theme-text-secondary mb-1">ユーザー名（半角英数字など）</label>
+                    <input id="authUsername" type="text" required placeholder="例: taro123" class="w-full rounded-xl px-3 py-2 text-sm theme-subtle focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+                </div>
+                <div>
+                    <label for="authPassword" class="block text-xs font-medium theme-text-secondary mb-1">パスワード（6文字以上）</label>
+                    <input id="authPassword" type="password" required minlength="6" placeholder="••••••" class="w-full rounded-xl px-3 py-2 text-sm theme-subtle focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+                </div>
+                <p id="authErrorMsg" class="hidden text-xs text-rose-400"></p>
+                <div class="flex flex-col gap-2 pt-1">
+                    <button id="authSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl text-xs font-bold theme-accent-btn">ログイン</button>
+                    <button id="authSwitchModeBtn" type="button" class="w-full py-2 rounded-xl text-xs font-semibold theme-subtle">はじめての方はこちら（新規登録）</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300">
+        <div id="toastMsg" class="px-4 py-2.5 rounded-full text-xs font-semibold shadow-xl theme-accent-btn"></div>
+    </div>
+
+    <!-- 外部JS（モジュールとして読み込み） -->
+    <script type="module" src="timer.js"></script>
+</body>
+</html>
