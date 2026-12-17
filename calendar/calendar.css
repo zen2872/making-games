@@ -6,14 +6,53 @@
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: radial-gradient(circle at top, #1e1b4b, #090d16);
   color: #f8fafc;
   min-height: 100vh;
-  padding: 24px;
+  padding: 20px;
+  overflow-x: hidden;
+  transition: background 1.2s ease;
+  position: relative;
+}
+
+/* 予定の総量に応じた4段階の背景テーマ進化 */
+body.stage-1 {
+  background: radial-gradient(circle at 50% 55%, #11132b 0%, #05070e 80%);
+}
+body.stage-2 {
+  background: radial-gradient(circle at 50% 55%, #1e1b4b 0%, #090d1f 80%);
+}
+body.stage-3 {
+  background: radial-gradient(circle at 50% 55%, #311042 0%, #0c1226 80%);
+}
+body.stage-4 {
+  background: radial-gradient(circle at 50% 55%, #3b1d5e 0%, #17153b 45%, #090a16 90%);
+}
+
+/* 背景の星屑 */
+.starfield {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.star {
+  position: absolute;
+  background: #fff;
+  border-radius: 50%;
+  opacity: 0.6;
+  animation: twinkle var(--dur, 3s) ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+  0% { opacity: 0.15; transform: scale(0.8); }
+  100% { opacity: 0.9; transform: scale(1.3); }
 }
 
 .app {
-  max-width: 960px;
+  position: relative;
+  z-index: 1;
+  max-width: 900px;
   margin: 0 auto;
 }
 
@@ -23,21 +62,39 @@ body {
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 16px;
-  margin-bottom: 20px;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 h1 {
-  font-size: 1.5rem;
-  letter-spacing: 0.08em;
-  background: linear-gradient(90deg, #f472b6, #60a5fa, #34d399);
+  font-size: 1.45rem;
+  letter-spacing: 0.12em;
+  background: linear-gradient(90deg, #f472b6, #38bdf8, #34d399);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
+.cosmos-badge {
+  font-size: 0.75rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #fde047;
+  font-weight: bold;
+  transition: 0.4s;
+}
+
 .subtitle {
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   color: #94a3b8;
+  margin-top: 2px;
 }
 
 .controls {
@@ -51,44 +108,43 @@ h1 {
   border: 1px solid rgba(255, 255, 255, 0.15);
   color: #fff;
   padding: 8px 14px;
-  border-radius: 10px;
+  border-radius: 999px;
   cursor: pointer;
   transition: 0.2s;
 }
 
 .btn:hover {
-  background: rgba(255, 255, 255, 0.18);
-  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.2);
+  transform: scale(1.04);
 }
 
 .btn.accent {
-  background: linear-gradient(135deg, #ec4899, #8b5cf6);
+  background: linear-gradient(135deg, #ec4899, #6366f1);
   border: none;
   font-weight: bold;
 }
 
-/* オーラバランスパネル */
+/* オーラバランスバー */
 .balance-panel {
   background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 16px;
-  padding: 16px;
-  margin-bottom: 20px;
+  padding: 14px 18px;
   backdrop-filter: blur(10px);
 }
 
 .balance-header {
   display: flex;
   justify-content: space-between;
-  font-size: 0.9rem;
-  margin-bottom: 10px;
+  font-size: 0.85rem;
+  margin-bottom: 8px;
   color: #cbd5e1;
 }
 
 .balance-bar {
   display: flex;
-  height: 14px;
-  background: rgba(0, 0, 0, 0.3);
+  height: 12px;
+  background: rgba(0, 0, 0, 0.4);
   border-radius: 999px;
   overflow: hidden;
   gap: 2px;
@@ -103,8 +159,8 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  margin-top: 10px;
-  font-size: 0.8rem;
+  margin-top: 8px;
+  font-size: 0.78rem;
   color: #94a3b8;
 }
 
@@ -115,121 +171,174 @@ h1 {
 }
 
 .legend-dot {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
 }
 
-/* カレンダー */
-.weekdays {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  text-align: center;
-  font-size: 0.85rem;
-  color: #94a3b8;
-  margin-bottom: 8px;
-}
-
-.calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 10px;
-}
-
-.day-cell {
+/* 軌道ステージ */
+.orbit-stage {
   position: relative;
-  aspect-ratio: 1 / 1.05;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 16px;
-  padding: 10px;
-  cursor: pointer;
-  overflow: hidden;
+  width: 100%;
+  max-width: 640px;
+  aspect-ratio: 1 / 1;
+  margin: 16px auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 星座線SVG */
+.constellation-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* 中央の太陽（ステージごとに進化） */
+.sun-core {
+  position: absolute;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fde047 0%, #f97316 75%, rgba(249, 115, 22, 0.2) 100%);
+  box-shadow: 0 0 30px rgba(251, 146, 60, 0.5);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  transition: transform 0.2s, border-color 0.2s;
-}
-
-.day-cell:hover {
-  transform: translateY(-4px) scale(1.02);
-  border-color: rgba(255, 255, 255, 0.35);
-}
-
-.day-cell.empty {
-  background: transparent;
-  border: none;
-  cursor: default;
-  pointer-events: none;
-}
-
-.day-cell.today {
-  border: 1.5px solid #38bdf8;
-}
-
-.day-number {
-  position: relative;
-  z-index: 2;
+  align-items: center;
+  justify-content: center;
+  color: #0f172a;
   font-weight: bold;
-  font-size: 0.95rem;
+  z-index: 5;
+  transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: pulseSun 4s ease-in-out infinite alternate;
 }
 
-.day-dots {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
+body.stage-2 .sun-core {
+  background: radial-gradient(circle, #ffffff 0%, #38bdf8 60%, #6366f1 100%);
+  box-shadow: 0 0 45px rgba(56, 189, 248, 0.8);
 }
 
-.mini-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  box-shadow: 0 0 6px currentColor;
+body.stage-3 .sun-core {
+  background: radial-gradient(circle, #ffffff 0%, #f472b6 55%, #8b5cf6 100%);
+  box-shadow: 0 0 60px rgba(244, 114, 182, 0.9);
 }
 
-/* 有機的にうねるオーラ */
-.aura-blob {
+body.stage-4 .sun-core {
+  background: conic-gradient(from 0deg, #f472b6, #fde047, #34d399, #38bdf8, #f472b6);
+  box-shadow: 0 0 75px rgba(255, 255, 255, 0.95), 0 0 110px rgba(236, 72, 153, 0.7);
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+.sun-core span {
+  font-size: 1.1rem;
+}
+
+.sun-core small {
+  font-size: 0.68rem;
+  opacity: 0.9;
+}
+
+@keyframes pulseSun {
+  0% { transform: scale(0.96); }
+  100% { transform: scale(1.05); }
+}
+
+/* 同心円リング（ステージが進むと実線・発光に変化） */
+.orbit-ring {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  border-radius: 42% 58% 70% 30% / 45% 45% 55% 55%;
-  filter: blur(14px);
-  opacity: 0.75;
-  z-index: 1;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
   pointer-events: none;
-  animation: morph 6s ease-in-out infinite alternate;
+  transition: border-color 0.8s, box-shadow 0.8s;
 }
 
-@keyframes morph {
-  0% {
-    border-radius: 42% 58% 70% 30% / 45% 45% 55% 55%;
-    transform: translate(-50%, -50%) rotate(0deg) scale(0.95);
-  }
-  100% {
-    border-radius: 68% 32% 38% 62% / 58% 62% 38% 42%;
-    transform: translate(-50%, -50%) rotate(180deg) scale(1.12);
-  }
+body.stage-2 .orbit-ring {
+  border-color: rgba(56, 189, 248, 0.22);
 }
 
-/* 予定追加時の弾ける波紋 */
-.pulse-pop {
-  animation: pop 0.45s ease-out;
+body.stage-3 .orbit-ring {
+  border-style: solid;
+  border-color: rgba(244, 114, 182, 0.25);
 }
 
-@keyframes pop {
-  0% { transform: scale(0.92); }
-  50% { transform: scale(1.08); box-shadow: 0 0 25px rgba(255, 255, 255, 0.4); }
-  100% { transform: scale(1); }
+body.stage-4 .orbit-ring {
+  border-style: solid;
+  border-color: rgba(253, 224, 71, 0.35);
+  box-shadow: inset 0 0 15px rgba(255, 255, 255, 0.05);
+}
+
+.ring-1 { width: 34%; height: 34%; }
+.ring-2 { width: 54%; height: 54%; }
+.ring-3 { width: 74%; height: 74%; }
+.ring-4 { width: 94%; height: 94%; }
+
+/* 日付ノード・惑星 */
+.orbit-nodes {
+  position: absolute;
+  inset: 0;
+}
+
+.day-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s;
+  z-index: 10;
+}
+
+.day-node:hover {
+  transform: translate(-50%, -50%) scale(1.35) !important;
+  z-index: 30;
+  border-color: #fff;
+}
+
+.day-node.has-planet {
+  color: #fff;
+  border: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+/* ツールチップ */
+.hover-tooltip {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  pointer-events: none;
+  z-index: 40;
+  white-space: nowrap;
+}
+
+.hover-tooltip.hidden {
+  display: none;
 }
 
 /* モーダル */
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.65);
+  background: rgba(0, 0, 0, 0.7);
   backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
@@ -242,7 +351,7 @@ h1 {
 }
 
 .modal {
-  background: #13182b;
+  background: #11162b;
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 20px;
   padding: 24px;
@@ -254,7 +363,7 @@ h1 {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .close-btn {
@@ -268,7 +377,7 @@ h1 {
 .event-list {
   list-style: none;
   margin-bottom: 16px;
-  max-height: 160px;
+  max-height: 150px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -282,7 +391,7 @@ h1 {
   background: rgba(255, 255, 255, 0.06);
   padding: 8px 12px;
   border-radius: 10px;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 
 .delete-btn {
@@ -290,7 +399,6 @@ h1 {
   border: none;
   color: #f87171;
   cursor: pointer;
-  font-size: 0.85rem;
 }
 
 .event-form {
@@ -310,14 +418,14 @@ h1 {
 }
 
 .event-form select option {
-  background: #13182b;
+  background: #11162b;
 }
 
 .form-row {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   color: #cbd5e1;
 }
 
@@ -326,5 +434,4 @@ h1 {
   border: none;
   font-weight: bold;
   padding: 12px;
-  margin-top: 4px;
 }
