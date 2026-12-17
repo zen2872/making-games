@@ -1134,6 +1134,20 @@ window.addEventListener('load', () => {
         rafId = requestAnimationFrame(tick);
         requestWakeLock();
     }
+
+    // 認証状態の監視（ログイン済みなら自動でクラウド同期を開始）
+    if (auth) {
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            updateAuthUI();
+            if (user) {
+                startListeningCloud();
+            } else if (unsubscribeUserDoc) {
+                unsubscribeUserDoc();
+                unsubscribeUserDoc = null;
+            }
+        });
+    }
 });
 
 // 別タブから戻ってきた時に計測中ならスリープ防止を再取得
