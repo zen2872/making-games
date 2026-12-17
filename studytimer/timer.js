@@ -384,8 +384,10 @@ async function pushStateToCloud() {
             memo: freeMemo.value,
             updatedAt: Date.now()
         }, { merge: true });
+        showToast('☁️ クラウドに保存しました');
     } catch (e) {
         console.error('クラウド保存エラー:', e);
+        showToast('⚠️ クラウド保存エラー: ' + (e.code || e.message));
     }
 }
 
@@ -450,11 +452,13 @@ function startListeningCloud() {
     unsubscribeUserDoc = onSnapshot(ref, (snap) => {
         if (snap.exists()) {
             applyRemoteState(snap.data());
+            showToast('🔄 クラウドから同期しました');
         } else {
             pushStateToCloud();
         }
     }, (error) => {
         console.error('クラウド同期エラー:', error);
+        showToast('⚠️ 同期エラー: ' + (error.code || error.message));
     });
 }
 
