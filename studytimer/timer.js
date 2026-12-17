@@ -468,7 +468,8 @@ function updateAuthUI() {
         const savedName = localStorage.getItem('study_timer_username_v3') || '同期中';
         authStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-soft-pulse';
         authBtnText.textContent = savedName;
-        authCurrentUser.textContent = savedName;
+        // PCとスマホで同じUIDか一目で確認できるように表示
+        authCurrentUser.textContent = `${savedName} (ID: ${currentUser.uid.slice(0, 6)})`;
         authLoggedInPanel.classList.remove('hidden');
         authForm.classList.add('hidden');
         authModalTitle.textContent = 'アカウント同期中';
@@ -1087,6 +1088,32 @@ if (authForcePushBtn) {
             return;
         }
         await pushStateToCloud();
+    });
+}
+
+if (authGoogleBtn) {
+    authGoogleBtn.addEventListener('click', async () => {
+        if (!auth) {
+            authErrorMsg.textContent = '同期機能の設定がまだ完了していません。';
+            authErrorMsg.classList.remove('hidden');
+            return;
+        }
+        authErrorMsg.classList.add('hidden');
+        const provider = new GoogleAuthProvider();
+        try {
+            const result = await signInWithPopup(auth, provider);
+            if (result.user) {
+                const displayName = result.user.email || result.user.displayName || 'Googleユーザー';
+                localStorage.setItem('study_timer_username_v3', displayName);
+                showToast(`✅ ${displayName} でログインしました！`);
+            }
+            authModal.classList.add('hidden');
+            authModal.classList.remove('flex');
+        } catch (err) {
+            console.error('Googleログインエラー:', err);
+            authErrorMsg.textContent = 'Googleログインに失敗しました: ' + (err.code || err.message);
+            authErrorMsg.classList.remove('hidden');
+        }
     });
 }
 
