@@ -3,6 +3,8 @@ import {
     getAuth,
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
+    GoogleAuthProvider,
+    signInWithPopup,
     signOut,
     onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -146,6 +148,7 @@ const authPassword = document.getElementById('authPassword');
 const authErrorMsg = document.getElementById('authErrorMsg');
 const authSubmitBtn = document.getElementById('authSubmitBtn');
 const authSwitchModeBtn = document.getElementById('authSwitchModeBtn');
+const googleLoginBtn = document.getElementById('googleLoginBtn');
 
 const toast = document.getElementById('toast');
 const toastMsg = document.getElementById('toastMsg');
@@ -1009,6 +1012,31 @@ authSwitchModeBtn.addEventListener('click', () => {
     authErrorMsg.classList.add('hidden');
     updateAuthUI();
 });
+
+// Googleでログイン
+if (googleLoginBtn) {
+    googleLoginBtn.addEventListener('click', async () => {
+        if (!auth) {
+            authErrorMsg.textContent = '同期機能の設定がまだ完了していません。';
+            authErrorMsg.classList.remove('hidden');
+            return;
+        }
+        authErrorMsg.classList.add('hidden');
+        try {
+            const provider = new GoogleAuthProvider();
+            const result = await signInWithPopup(auth, provider);
+            const displayName = result.user.displayName || result.user.email || 'Googleユーザー';
+            localStorage.setItem('study_timer_username_v3', displayName);
+            authModal.classList.add('hidden');
+            authModal.classList.remove('flex');
+            showToast(`✅ ${displayName} でログインしました！`);
+        } catch (err) {
+            console.error('Googleログインエラー:', err);
+            authErrorMsg.textContent = 'Googleログインに失敗しました。FirebaseでGoogle認証が有効か確認してください。';
+            authErrorMsg.classList.remove('hidden');
+        }
+    });
+}
 
 authForm.addEventListener('submit', async (e) => {
     e.preventDefault();
