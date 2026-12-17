@@ -299,23 +299,33 @@ function loadState() {
         goalHoursInput.value = Math.floor(goalMinutes / 60);
         goalMinutesInput.value = goalMinutes % 60;
 
-function applyTheme(theme) {
-    const safeTheme = VALID_THEMES.includes(theme) ? theme : 'navy';
-    htmlEl.setAttribute('data-theme', safeTheme);
-    themeButtons.forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.themeSet === safeTheme);
-    });
-    try {
-        localStorage.setItem(STORAGE_KEYS.THEME, safeTheme);
+        const savedSound = localStorage.getItem(STORAGE_KEYS.SOUND_ENABLED);
+        soundEnabled = savedSound === null ? true : savedSound === 'true';
+        updateSoundButtonUI();
+
+        const savedChimeHour = localStorage.getItem(STORAGE_KEYS.LAST_CHIME_HOUR);
+        lastChimeHour = savedChimeHour ? Number(savedChimeHour) : 0;
+
+        const savedTodos = localStorage.getItem(STORAGE_KEYS.TODOS);
+        todos = savedTodos ? JSON.parse(savedTodos) : [];
+        freeMemo.value = localStorage.getItem(STORAGE_KEYS.MEMO) || '';
+
+        applyTheme(savedTheme);
     } catch (e) {
-        console.error('テーマの保存に失敗:', e);
+        console.error('状態読み込みエラー:', e);
+        applyTheme('navy');
     }
-    if (safeTheme !== 'dynamic') {
-        document.body.style.background = '';
-    }
-    updateTimerUI();
-    scheduleCloudSync();
 }
+
+function updateSoundButtonUI() {
+    toggleSoundBtn.textContent = soundEnabled ? 'ON' : 'OFF';
+    if (soundEnabled) {
+        toggleSoundBtn.classList.add('theme-accent-btn');
+        toggleSoundBtn.classList.remove('theme-subtle');
+    } else {
+        toggleSoundBtn.classList.remove('theme-accent-btn');
+        toggleSoundBtn.classList.add('theme-subtle');
+    }
 }
 
 function saveTimerState() {
@@ -1066,6 +1076,30 @@ if (auth) {
         }
     });
 }
+
+// 全データリセットモーダル
+clearHistoryBtn.addEventListener('click', () => {
+    confirmModal.classList.remove('hidden');
+    confirmModal.classList.add('flex');
+});
+
+cancelModalBtn.addEventListener('click', () => {
+    confirmModal.classList.add('hidden');
+    confirmModal.classList.remove('flex');
+});
+
+confirmResetBtn.addEventListener('click', () => {
+    history = [];
+    elapsedMs = 0;
+    isRunning = false;
+    lastStartTime = null;
+    lastChimeHour = 0;
+    cancelAnimationFrame(rafId);
+    releaseWakeLock();
+    try {
+        localStorage.removeItem(STORAGE_KEYS.HISTORY);
+        localStorage.setItem(STORAGE_KEYS.LAST_CHIME_HOUR, '0');
+    } catch (e) {}
     saveTimerState();
     renderHistory();
     updateTimerUI();
