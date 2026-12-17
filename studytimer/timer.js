@@ -5,6 +5,8 @@ import {
     signInWithEmailAndPassword,
     GoogleAuthProvider,
     signInWithPopup,
+    signInWithRedirect,
+    getRedirectResult,
     signOut,
     onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -996,46 +998,46 @@ freeMemo.addEventListener('input', () => {
 
 // === ログイン / 新規登録モーダル操作 ===
 authOpenBtn.addEventListener('click', () => {
-    authErrorMsg.classList.add('hidden');
-    updateAuthUI();
-    authModal.classList.remove('hidden');
-    authModal.classList.add('flex');
-});
-
-authCloseBtn.addEventListener('click', () => {
-    authModal.classList.add('hidden');
-    authModal.classList.remove('flex');
-});
-
-authSwitchModeBtn.addEventListener('click', () => {
-    isRegisterMode = !isRegisterMode;
-    authErrorMsg.classList.add('hidden');
-    updateAuthUI();
-});
-
-// Googleでログイン
+// Googleでログイン（スマホはリダイレクト、PCはポップアップ）
 if (googleLoginBtn) {
-    googleLoginBtn.addEventListener('click', async () => {
+    let isGoogleLoginProcessing = false;
+    const handleGoogleLogin = async (e) => {
+        if (e) e.preventDefault();
+        if (isGoogleLoginProcessing) return;
+        isGoogleLoginProcessing = true;
+
         if (!auth) {
             authErrorMsg.textContent = '同期機能の設定がまだ完了していません。';
             authErrorMsg.classList.remove('hidden');
+            isGoogleLoginProcessing = false;
             return;
         }
         authErrorMsg.classList.add('hidden');
         try {
             const provider = new GoogleAuthProvider();
-            const result = await signInWithPopup(auth, provider);
-            const displayName = result.user.displayName || result.user.email || 'Googleユーザー';
-            localStorage.setItem('study_timer_username_v3', displayName);
-            authModal.classList.add('hidden');
-            authModal.classList.remove('flex');
-            showToast(`✅ ${displayName} でログインしました！`);
+            const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+            if (isMobile) {
+                // スマホはポップアップがブロックされやすいためリダイレクト方式を使う
+                await signInWithRedirect(auth, provider);
+            } else {
+                const result = await signInWithPopup(auth, provider);
+                const displayName = result.user.displayName || result.user.email || 'Googleユーザー';
+                localStorage.setItem('study_timer_username_v3', displayName);
+                authModal.classList.add('hidden');
+                authModal.classList.remove('flex');
+                showToast(`✅ ${displayName} でログインしました！`);
+            }
         } catch (err) {
             console.error('Googleログインエラー:', err);
             authErrorMsg.textContent = 'Googleログインに失敗しました。FirebaseでGoogle認証が有効か確認してください。';
             authErrorMsg.classList.remove('hidden');
+        } finally {
+            isGoogleLoginProcessing = false;
         }
-    });
+    };
+
+    googleLoginBtn.addEventListener('click', handleGoogleLogin);
+    googleLoginBtn.addEventListener('touchend', handleGoogleLogin, { passive: false });
 }
 
 authForm.addEventListener('submit', async (e) => {
@@ -1094,6 +1096,19 @@ authLogoutBtn.addEventListener('click', async () => {
 });
 
 if (auth) {
+    // スマホでのGoogleリダイレクトログインからの復帰を処理
+    getRedirectResult(auth)
+        .then((result) => {
+            if (result && result.user) {
+                const displayName = result.user.displayName || result.user.email || 'Googleユーザー';
+                localStorage.setItem('study_timer_username_v3', displayName);
+                showToast(`✅ ${displayName} でログインしました！`);
+            }
+        })
+        .catch((err) => {
+            console.error('Googleリダイレクトログインエラー:', err);
+        });
+
     onAuthStateChanged(auth, (user) => {
         currentUser = user;
         updateAuthUI();
