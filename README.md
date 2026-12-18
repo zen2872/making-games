@@ -16,4 +16,5 @@ Let's make funny games!
 * [game1](https://zen2872.github.io/making-games/zen/game1.html)
 
 # gomi
+>DO NOT OPEN THIS SITE<
 * [tama](https://zen2872.github.io/making-games/tamagawa/tamagaha.html)
