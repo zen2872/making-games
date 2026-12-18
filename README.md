@@ -15,5 +15,5 @@ Let's make funny games!
 >under development<
 * [game1](https://zen2872.github.io/making-games/zen/game1.html)
 
-# minesweeper
+# gomi
 * [tama](https://zen2872.github.io/making-games/tamagawa/tamagaha.html)
