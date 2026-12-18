@@ -10,5 +10,8 @@ Let's make funny games!
 # calendar
 * [ca](https://zen2872.github.io/making-games/calendar/calendar.html)
 
+# games
+* [game1](https://zen2872.github.io/making-games/zen/game1.html)
+
 # minesweeper
 * [tama](https://zen2872.github.io/making-games/tamagawa/tamagaha.html)
