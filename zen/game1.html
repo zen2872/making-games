@@ -1,1 +1,236 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>3D Room - WASD & Mouse Look</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background-color: #111;
+      font-family: sans-serif;
+    }
+    /* 画面中央の照準（クロスヘア） */
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.7);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      display: none;
+    }
+    /* スタート案内オーバーレイ */
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    #overlay h1 {
+      margin: 0 0 12px;
+      font-size: 28px;
+    }
+    #overlay p {
+      margin: 4px 0;
+      color: #ddd;
+    }
+  </style>
+</head>
+<body>
 
+  <div id="crosshair"></div>
+  <div id="overlay">
+    <h1>クリックして開始</h1>
+    <p>移動：W / A / S / D（または矢印キー）</p>
+    <p>視点移動：マウス</p>
+    <p>終了（カーソル復帰）：ESCキー</p>
+  </div>
+
+  <!-- Three.js と PointerLockControls をCDNから読み込み -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+
+    // 1. シーン・カメラ・レンダラーの設定
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x222222);
+
+    const camera = new THREE.PerspectiveCamera(
+      75,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      100
+    );
+    camera.position.set(0, 1.6, 3); // 目の高さ 1.6m
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
+
+    // 2. 部屋の大きさ設定
+    const roomWidth = 10;
+    const roomDepth = 10;
+    const roomHeight = 4;
+
+    // 3. 床・天井・壁の作成
+    const gridFloor = new THREE.GridHelper(roomWidth, 10, 0x888888, 0x444444);
+    scene.add(gridFloor);
+
+    const floorGeo = new THREE.PlaneGeometry(roomWidth, roomDepth);
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x3a4a5e, roughness: 0.8 });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const ceilMat = new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.9 });
+    const ceiling = new THREE.Mesh(floorGeo, ceilMat);
+    ceiling.position.y = roomHeight;
+    ceiling.rotation.x = Math.PI / 2;
+    scene.add(ceiling);
+
+    // 壁（4面をBoxの内側でまとめて表現）
+    const roomGeo = new THREE.BoxGeometry(roomWidth, roomHeight, roomDepth);
+    const wallMat = new THREE.MeshStandardMaterial({
+      color: 0xe6e6e6,
+      side: THREE.BackSide, // 箱の内側を描画する
+      roughness: 0.9
+    });
+    const walls = new THREE.Mesh(roomGeo, wallMat);
+    walls.position.y = roomHeight / 2;
+    walls.receiveShadow = true;
+    scene.add(walls);
+
+    // 方向が分かりやすいように部屋の中にオブジェクトを少し配置
+    const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+    const boxMat = new THREE.MeshStandardMaterial({ color: 0xff6b6b });
+    const redBox = new THREE.Mesh(boxGeo, boxMat);
+    redBox.position.set(-2, 0.5, -2);
+    redBox.castShadow = true;
+    scene.add(redBox);
+
+    const pillarGeo = new THREE.CylinderGeometry(0.4, 0.4, 2, 24);
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x4ecdc4 });
+    const pillar = new THREE.Mesh(pillarGeo, pillarMat);
+    pillar.position.set(2.5, 1, -2.5);
+    pillar.castShadow = true;
+    scene.add(pillar);
+
+    // 4. ライトの設定
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+
+    const pointLight = new THREE.PointLight(0xffffff, 15, 20);
+    pointLight.position.set(0, roomHeight - 0.5, 0);
+    pointLight.castShadow = true;
+    scene.add(pointLight);
+
+    // 5. マウス視点移動（PointerLockControls）
+    const controls = new PointerLockControls(camera, document.body);
+    const overlay = document.getElementById('overlay');
+    const crosshair = document.getElementById('crosshair');
+
+    overlay.addEventListener('click', () => {
+      controls.lock();
+    });
+
+    controls.addEventListener('lock', () => {
+      overlay.style.display = 'none';
+      crosshair.style.display = 'block';
+    });
+
+    controls.addEventListener('unlock', () => {
+      overlay.style.display = 'flex';
+      crosshair.style.display = 'none';
+    });
+
+    // 6. キー入力（WASD / 矢印キー）
+    const keys = {
+      forward: false,
+      backward: false,
+      left: false,
+      right: false
+    };
+
+    document.addEventListener('keydown', (e) => {
+      switch (e.code) {
+        case 'KeyW': case 'ArrowUp':    keys.forward = true; break;
+        case 'KeyS': case 'ArrowDown':  keys.backward = true; break;
+        case 'KeyA': case 'ArrowLeft':  keys.left = true; break;
+        case 'KeyD': case 'ArrowRight': keys.right = true; break;
+      }
+    });
+
+    document.addEventListener('keyup', (e) => {
+      switch (e.code) {
+        case 'KeyW': case 'ArrowUp':    keys.forward = false; break;
+        case 'KeyS': case 'ArrowDown':  keys.backward = false; break;
+        case 'KeyA': case 'ArrowLeft':  keys.left = false; break;
+        case 'KeyD': case 'ArrowRight': keys.right = false; break;
+      }
+    });
+
+    // 7. リサイズ対応
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // 8. アニメーションループ
+    const clock = new THREE.Clock();
+    const moveSpeed = 4.5; // 秒速4.5m
+    const wallMargin = 0.5; // 壁との距離（めり込み防止）
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const delta = clock.getDelta();
+
+      if (controls.isLocked) {
+        const direction = new THREE.Vector3();
+        if (keys.forward) direction.z += 1;
+        if (keys.backward) direction.z -= 1;
+        if (keys.left) direction.x -= 1;
+        if (keys.right) direction.x += 1;
+
+        if (direction.length() > 0) {
+          direction.normalize();
+          controls.moveForward(direction.z * moveSpeed * delta);
+          controls.moveRight(direction.x * moveSpeed * delta);
+
+          // 部屋の壁から出ないように制限
+          const limitX = roomWidth / 2 - wallMargin;
+          const limitZ = roomDepth / 2 - wallMargin;
+          camera.position.x = Math.max(-limitX, Math.min(limitX, camera.position.x));
+          camera.position.z = Math.max(-limitZ, Math.min(limitZ, camera.position.z));
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
