@@ -184,4 +184,81 @@
     const jumpPower = 7.5;
     let isOnGround = true;
 
-    document.addEventListener('keydown', (e
+    document.addEventListener('keydown', (e) => {
+      switch (e.code) {
+        case 'KeyW': case 'ArrowUp':    keys.forward = true; break;
+        case 'KeyS': case 'ArrowDown':  keys.backward = true; break;
+        case 'KeyA': case 'ArrowLeft':  keys.left = true; break;
+        case 'KeyD': case 'ArrowRight': keys.right = true; break;
+        case 'Space':
+          if (controls.isLocked && isOnGround) {
+            velocityY = jumpPower;
+            isOnGround = false;
+          }
+          break;
+      }
+    });
+
+    document.addEventListener('keyup', (e) => {
+      switch (e.code) {
+        case 'KeyW': case 'ArrowUp':    keys.forward = false; break;
+        case 'KeyS': case 'ArrowDown':  keys.backward = false; break;
+        case 'KeyA': case 'ArrowLeft':  keys.left = false; break;
+        case 'KeyD': case 'ArrowRight': keys.right = false; break;
+      }
+    });
+
+    // 7. リサイズ対応
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // 8. アニメーションループ
+    const clock = new THREE.Clock();
+    const moveSpeed = 4.5;
+    const wallMargin = 0.5;
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const delta = Math.min(clock.getDelta(), 0.1);
+
+      if (controls.isLocked) {
+        const direction = new THREE.Vector3();
+        if (keys.forward) direction.z += 1;
+        if (keys.backward) direction.z -= 1;
+        if (keys.left) direction.x -= 1;
+        if (keys.right) direction.x += 1;
+
+        if (direction.length() > 0) {
+          direction.normalize();
+          controls.moveForward(direction.z * moveSpeed * delta);
+          controls.moveRight(direction.x * moveSpeed * delta);
+
+          const limitX = roomWidth / 2 - wallMargin;
+          const limitZ = roomDepth / 2 - wallMargin;
+          camera.position.x = Math.max(-limitX, Math.min(limitX, camera.position.x));
+          camera.position.z = Math.max(-limitZ, Math.min(limitZ, camera.position.z));
+        }
+
+        // 重力とジャンプの計算
+        velocityY -= gravity * delta;
+        camera.position.y += velocityY * delta;
+
+        // 床での着地判定
+        if (camera.position.y <= eyeHeight) {
+          camera.position.y = eyeHeight;
+          velocityY = 0;
+          isOnGround = true;
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
