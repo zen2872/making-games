@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <title>3D Room - WASD & Mouse Look</title>
+  <title>3D Room - WASD, Jump & Mouse Look</title>
   <style>
     body {
       margin: 0;
@@ -52,6 +52,7 @@
   <div id="overlay">
     <h1>クリックして開始</h1>
     <p>移動：W / A / S / D（または矢印キー）</p>
+    <p>ジャンプ：Spaceキー</p>
     <p>視点移動：マウス</p>
     <p>終了（カーソル復帰）：ESCキー</p>
   </div>
@@ -74,13 +75,14 @@
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x222222);
 
+    const eyeHeight = 1.6; // 目の高さ 1.6m
     const camera = new THREE.PerspectiveCamera(
       75,
       window.innerWidth / window.innerHeight,
       0.1,
       100
     );
-    camera.position.set(0, 1.6, 3); // 目の高さ 1.6m
+    camera.position.set(0, eyeHeight, 3);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -113,7 +115,7 @@
     const roomGeo = new THREE.BoxGeometry(roomWidth, roomHeight, roomDepth);
     const wallMat = new THREE.MeshStandardMaterial({
       color: 0xe6e6e6,
-      side: THREE.BackSide, // 箱の内側を描画する
+      side: THREE.BackSide,
       roughness: 0.9
     });
     const walls = new THREE.Mesh(roomGeo, wallMat);
@@ -164,7 +166,7 @@
       crosshair.style.display = 'none';
     });
 
-    // 6. キー入力（WASD / 矢印キー）
+    // 6. キー入力（WASD / 矢印キー / Space）
     const keys = {
       forward: false,
       backward: false,
@@ -172,12 +174,24 @@
       right: false
     };
 
+    // ジャンプ・重力用の変数
+    let velocityY = 0;
+    const gravity = 20;     // 重力の強さ
+    const jumpPower = 7.5;  // ジャンプの初速
+    let isOnGround = true;  // 地面にいるかどうか
+
     document.addEventListener('keydown', (e) => {
       switch (e.code) {
         case 'KeyW': case 'ArrowUp':    keys.forward = true; break;
         case 'KeyS': case 'ArrowDown':  keys.backward = true; break;
         case 'KeyA': case 'ArrowLeft':  keys.left = true; break;
         case 'KeyD': case 'ArrowRight': keys.right = true; break;
+        case 'Space':
+          if (controls.isLocked && isOnGround) {
+            velocityY = jumpPower;
+            isOnGround = false;
+          }
+          break;
       }
     });
 
@@ -192,45 +206,4 @@
 
     // 7. リサイズ対応
     window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    // 8. アニメーションループ
-    const clock = new THREE.Clock();
-    const moveSpeed = 4.5; // 秒速4.5m
-    const wallMargin = 0.5; // 壁との距離（めり込み防止）
-
-    function animate() {
-      requestAnimationFrame(animate);
-
-      const delta = clock.getDelta();
-
-      if (controls.isLocked) {
-        const direction = new THREE.Vector3();
-        if (keys.forward) direction.z += 1;
-        if (keys.backward) direction.z -= 1;
-        if (keys.left) direction.x -= 1;
-        if (keys.right) direction.x += 1;
-
-        if (direction.length() > 0) {
-          direction.normalize();
-          controls.moveForward(direction.z * moveSpeed * delta);
-          controls.moveRight(direction.x * moveSpeed * delta);
-
-          // 部屋の壁から出ないように制限
-          const limitX = roomWidth / 2 - wallMargin;
-          const limitZ = roomDepth / 2 - wallMargin;
-          camera.position.x = Math.max(-limitX, Math.min(limitX, camera.position.x));
-          camera.position.z = Math.max(-limitZ, Math.min(limitZ, camera.position.z));
-        }
-      }
-
-      renderer.render(scene, camera);
-    }
-
-    animate();
-  </script>
-</body>
-</html>
+      camera.aspect = window.innerWidth /
