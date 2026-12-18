@@ -94,12 +94,17 @@
     const roomDepth = 10;
     const roomHeight = 4;
 
-    // 3. 床・天井・壁の作成
+    // 3. 床・天井・壁の作成（ギラつき防止済み）
     const gridFloor = new THREE.GridHelper(roomWidth, 10, 0x888888, 0x444444);
+    gridFloor.position.y = 0.005; // 床から5mm浮かせてZファイティング防止
     scene.add(gridFloor);
 
     const floorGeo = new THREE.PlaneGeometry(roomWidth, roomDepth);
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0x3a4a5e, roughness: 0.8 });
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0x3a4a5e,
+      roughness: 1.0,
+      metalness: 0.0
+    });
     const floor = new THREE.Mesh(floorGeo, floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
@@ -123,7 +128,7 @@
     walls.receiveShadow = true;
     scene.add(walls);
 
-    // 方向が分かりやすいように部屋の中にオブジェクトを少し配置
+    // 目印のオブジェクト
     const boxGeo = new THREE.BoxGeometry(1, 1, 1);
     const boxMat = new THREE.MeshStandardMaterial({ color: 0xff6b6b });
     const redBox = new THREE.Mesh(boxGeo, boxMat);
@@ -174,36 +179,9 @@
       right: false
     };
 
-    // ジャンプ・重力用の変数
     let velocityY = 0;
-    const gravity = 20;     // 重力の強さ
-    const jumpPower = 7.5;  // ジャンプの初速
-    let isOnGround = true;  // 地面にいるかどうか
+    const gravity = 20;
+    const jumpPower = 7.5;
+    let isOnGround = true;
 
-    document.addEventListener('keydown', (e) => {
-      switch (e.code) {
-        case 'KeyW': case 'ArrowUp':    keys.forward = true; break;
-        case 'KeyS': case 'ArrowDown':  keys.backward = true; break;
-        case 'KeyA': case 'ArrowLeft':  keys.left = true; break;
-        case 'KeyD': case 'ArrowRight': keys.right = true; break;
-        case 'Space':
-          if (controls.isLocked && isOnGround) {
-            velocityY = jumpPower;
-            isOnGround = false;
-          }
-          break;
-      }
-    });
-
-    document.addEventListener('keyup', (e) => {
-      switch (e.code) {
-        case 'KeyW': case 'ArrowUp':    keys.forward = false; break;
-        case 'KeyS': case 'ArrowDown':  keys.backward = false; break;
-        case 'KeyA': case 'ArrowLeft':  keys.left = false; break;
-        case 'KeyD': case 'ArrowRight': keys.right = false; break;
-      }
-    });
-
-    // 7. リサイズ対応
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth /
+    document.addEventListener('keydown', (e
