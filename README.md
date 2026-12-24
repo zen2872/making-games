@@ -14,7 +14,7 @@ Let's make funny games!
 # games
 >under development<
 * [game1](https://zen2872.github.io/making-games/zen/game1.html)
-* [game1.5](https://zen2872.github.io/making-games/zen/game1.5.html)
+* [game1.5](https://zen2872.github.io/making-games/game1.5.html)
 
 # gomi
 >DO NOT OPEN THIS SITE<
