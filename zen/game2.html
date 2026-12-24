@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Crystal Island - 3D Exploration Game</title>
+  <title>Crystal Island - 3D Action Shooter</title>
   <style>
     * {
       box-sizing: border-box;
@@ -29,25 +29,75 @@
       position: fixed;
       top: 50%;
       left: 50%;
-      width: 8px;
-      height: 8px;
-      background: rgba(255, 255, 255, 0.85);
-      border: 1px solid rgba(0, 0, 0, 0.4);
-      border-radius: 50%;
+      width: 18px;
+      height: 18px;
       transform: translate(-50%, -50%);
       pointer-events: none;
       display: none;
       z-index: 10;
     }
+    #crosshair::before, #crosshair::after {
+      content: '';
+      position: absolute;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
+    }
+    #crosshair::before {
+      top: 50%;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      transform: translateY(-50%);
+    }
+    #crosshair::after {
+      left: 50%;
+      top: 0;
+      width: 2px;
+      height: 100%;
+      transform: translateX(-50%);
+    }
 
-    /* 収集時の画面フラッシュ */
+    /* ヒットマーク（弾命中時） */
+    #hitmarker {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 26px;
+      height: 26px;
+      transform: translate(-50%, -50%) rotate(45deg);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.1s ease-out;
+      z-index: 11;
+    }
+    #hitmarker::before, #hitmarker::after {
+      content: '';
+      position: absolute;
+      background: #f43f5e;
+      box-shadow: 0 0 6px #f43f5e;
+    }
+    #hitmarker::before {
+      top: 50%;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      transform: translateY(-50%);
+    }
+    #hitmarker::after {
+      left: 50%;
+      top: 0;
+      width: 2px;
+      height: 100%;
+      transform: translateX(-50%);
+    }
+
+    /* 画面フラッシュ（収集・ダメージ・回復） */
     #flash {
       position: fixed;
       inset: 0;
-      background: radial-gradient(circle, rgba(0, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.2) 60%, transparent 100%);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.35s ease-out;
+      transition: opacity 0.25s ease-out;
       z-index: 15;
     }
 
@@ -61,57 +111,96 @@
     }
     .hud-panel {
       position: absolute;
-      background: rgba(15, 23, 42, 0.65);
-      backdrop-filter: blur(6px);
+      background: rgba(15, 23, 42, 0.7);
+      backdrop-filter: blur(8px);
       color: #f8fafc;
       padding: 12px 18px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
     }
+
+    /* 左上ステータスパネル */
     #stats-panel {
       top: 20px;
       left: 20px;
+      min-width: 250px;
       display: flex;
-      gap: 20px;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .hp-row {
+      display: flex;
       align-items: center;
+      gap: 10px;
+    }
+    .hp-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: #4ade80;
+      letter-spacing: 0.05em;
+    }
+    .hp-bar-bg {
+      flex: 1;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    #hp-bar-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #4ade80);
+      border-radius: 999px;
+      transition: width 0.2s ease, background 0.2s ease;
+    }
+    #hp-text {
+      font-size: 12px;
+      font-weight: 700;
+      min-width: 48px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
     }
     .stat-item {
       display: flex;
       flex-direction: column;
     }
     .stat-label {
-      font-size: 11px;
+      font-size: 10px;
       color: #94a3b8;
       letter-spacing: 0.05em;
     }
     .stat-value {
-      font-size: 22px;
-      font-weight: 700;
+      font-size: 18px;
+      font-weight: 800;
       color: #38bdf8;
       font-variant-numeric: tabular-nums;
     }
-    #timer-value {
-      color: #f8fafc;
-    }
+    #kills-value { color: #fb7185; }
+    #score-value { color: #facc15; }
 
-    /* ミニマップ（レーダー） */
+    /* 右上ミニマップ（レーダー） */
     #minimap-container {
       top: 20px;
       right: 20px;
       padding: 8px;
       border-radius: 50%;
-      width: 146px;
-      height: 146px;
+      width: 156px;
+      height: 156px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
     #minimap {
-      width: 130px;
-      height: 130px;
+      width: 140px;
+      height: 140px;
       border-radius: 50%;
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.9);
       border: 1px solid rgba(56, 189, 248, 0.4);
     }
 
@@ -133,11 +222,11 @@
       font-size: 11px;
     }
 
-    /* オーバーレイ（スタート / 一時停止 / クリア） */
+    /* オーバーレイ（スタート / 一時停止 / クリア / ゲームオーバー） */
     .overlay {
       position: fixed;
       inset: 0;
-      background: rgba(10, 18, 30, 0.72);
+      background: rgba(10, 18, 30, 0.78);
       backdrop-filter: blur(8px);
       color: #fff;
       display: flex;
@@ -150,9 +239,14 @@
     }
     .overlay h1 {
       margin: 0 0 10px;
-      font-size: clamp(28px, 5vw, 44px);
+      font-size: clamp(28px, 5vw, 46px);
       letter-spacing: 0.04em;
       background: linear-gradient(135deg, #7dd3fc, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    #gameover-overlay h1 {
+      background: linear-gradient(135deg, #fb7185, #ef4444);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
@@ -160,7 +254,7 @@
       margin: 6px 0;
       color: #cbd5e1;
       font-size: 15px;
-      max-width: 480px;
+      max-width: 500px;
       line-height: 1.6;
     }
     .btn {
@@ -183,15 +277,19 @@
     .btn:active {
       transform: translateY(1px);
     }
-    #clear-overlay {
+    #clear-overlay, #gameover-overlay {
       display: none;
     }
-    #clear-time {
-      font-size: 36px;
-      font-weight: 800;
-      color: #38bdf8;
-      margin: 12px 0;
-      font-variant-numeric: tabular-nums;
+    .result-stats {
+      margin: 16px 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 14px 28px;
+      border-radius: 12px;
+      display: flex;
+      gap: 24px;
     }
     .info-grid {
       display: grid;
@@ -209,31 +307,46 @@
 </head>
 <body>
 
-  <!-- 照準・フラッシュ -->
+  <!-- 照準・ヒットマーク・フラッシュ -->
   <div id="crosshair"></div>
+  <div id="hitmarker"></div>
   <div id="flash"></div>
 
   <!-- プレイ中HUD -->
   <div id="hud">
     <div id="stats-panel" class="hud-panel">
-      <div class="stat-item">
-        <span class="stat-label">CRYSTALS</span>
-        <span class="stat-value" id="crystal-count">0 / 10</span>
+      <div class="hp-row">
+        <span class="hp-label">HP</span>
+        <div class="hp-bar-bg">
+          <div id="hp-bar-fill"></div>
+        </div>
+        <span id="hp-text">100/100</span>
       </div>
-      <div class="stat-item">
-        <span class="stat-label">TIME</span>
-        <span class="stat-value" id="timer-value">00:00.0</span>
+      <div class="stats-grid">
+        <div class="stat-item">
+          <span class="stat-label">CRYSTALS</span>
+          <span class="stat-value" id="crystal-count">0 / 10</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">KILLS</span>
+          <span class="stat-value" id="kills-value">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">SCORE</span>
+          <span class="stat-value" id="score-value">0</span>
+        </div>
       </div>
     </div>
 
     <div id="minimap-container" class="hud-panel">
-      <canvas id="minimap" width="130" height="130"></canvas>
+      <canvas id="minimap" width="140" height="140"></canvas>
     </div>
 
     <div id="controls-hint" class="hud-panel">
       <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> 移動
       <span class="key">Shift</span> ダッシュ
       <span class="key">Space</span> ジャンプ
+      <span class="key">左クリック</span> ショット
       <span class="key">ESC</span> 一時停止
     </div>
   </div>
@@ -241,11 +354,12 @@
   <!-- スタート／一時停止画面 -->
   <div id="start-overlay" class="overlay">
     <h1>CRYSTAL ISLAND</h1>
-    <p>高低差のある島を探索し、各地に浮かぶ<strong style="color:#38bdf8;">10個の光るクリスタル</strong>をすべて集めよう！</p>
+    <p>高低差のある島を探索し、<strong style="color:#fb7185;">迫りくる敵をショットで倒しながら</strong><br><strong style="color:#38bdf8;">10個の光るクリスタル</strong>をすべて集めよう！</p>
     <div class="info-grid">
       <div>移動</div><div>WASD / 矢印キー</div>
       <div>ダッシュ</div><div>Shift</div>
       <div>ジャンプ</div><div>Space</div>
+      <div>ショット攻撃</div><div>左クリック</div>
       <div>視点移動</div><div>マウス</div>
       <div>一時停止</div><div>ESC</div>
     </div>
@@ -254,10 +368,24 @@
 
   <!-- クリア画面 -->
   <div id="clear-overlay" class="overlay">
-    <h1>ALL CRYSTALS COLLECTED!</h1>
+    <h1>MISSION CLEAR!</h1>
     <p>すべてのクリスタルを集めきりました！</p>
-    <div id="clear-time">00:00.0</div>
-    <button id="retry-btn" class="btn">もう一度あそぶ</button>
+    <div class="result-stats">
+      <div>SCORE: <span id="clear-score" style="color:#facc15;">0</span></div>
+      <div>KILLS: <span id="clear-kills" style="color:#fb7185;">0</span></div>
+    </div>
+    <button id="clear-retry-btn" class="btn">もう一度あそぶ</button>
+  </div>
+
+  <!-- ゲームオーバー画面 -->
+  <div id="gameover-overlay" class="overlay">
+    <h1>GAME OVER</h1>
+    <p>敵の攻撃を受けて力尽きてしまいました…</p>
+    <div class="result-stats">
+      <div>SCORE: <span id="over-score" style="color:#facc15;">0</span></div>
+      <div>CRYSTALS: <span id="over-crystals" style="color:#38bdf8;">0 / 10</span></div>
+    </div>
+    <button id="over-retry-btn" class="btn">リトライ</button>
   </div>
 
   <!-- Three.js & PointerLockControls (CDN importmap) -->
@@ -283,36 +411,107 @@
     const WATER_LEVEL = -1.2;    // 水面の高さ
     const EYE_HEIGHT = 1.7;      // プレイヤーの目の高さ
     const TOTAL_CRYSTALS = 10;   // クリスタルの総数
+    const MAX_ENEMIES = 10;      // 同時に出現する敵の最大数
+    const MAX_HP = 100;
 
     // ==========================================
     // 2. Web Audio API（効果音シンセ）
     // ==========================================
     let audioCtx = null;
     function initAudio() {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      } catch (e) {
+        console.warn('Audio init failed:', e);
       }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
+    }
+
+    function playShootSound() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(680, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.12);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.14);
+    }
+
+    function playExplosionSound() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.exponentialRampToValueAtTime(35, now + 0.35);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.4);
     }
 
     function playCollectSound(index) {
       if (!audioCtx) return;
       const now = audioCtx.currentTime;
-      const baseFreq = 523.25 + index * 45; // 集めるたびに少しずつ高くなる
+      const baseFreq = 523.25 + index * 40;
       [1, 1.25, 1.5].forEach((ratio, i) => {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = i === 0 ? 'triangle' : 'sine';
         osc.frequency.setValueAtTime(baseFreq * ratio, now + i * 0.05);
-        gain.gain.setValueAtTime(0.14, now + i * 0.05);
+        gain.gain.setValueAtTime(0.13, now + i * 0.05);
         gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.45);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start(now + i * 0.05);
         osc.stop(now + i * 0.05 + 0.5);
       });
+    }
+
+    function playHealSound() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      [440, 554.37, 659.25].forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.06);
+        gain.gain.setValueAtTime(0.12, now + i * 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.35);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + i * 0.06);
+        osc.stop(now + i * 0.06 + 0.4);
+      });
+    }
+
+    function playDamageSound() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.linearRampToValueAtTime(60, now + 0.22);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.26);
     }
 
     function playJumpSound() {
@@ -334,8 +533,7 @@
     function playClearSound() {
       if (!audioCtx) return;
       const now = audioCtx.currentTime;
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((freq, i) => {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = 'triangle';
@@ -350,23 +548,18 @@
     }
 
     // ==========================================
-    // 3. 地形の高さ関数（滑らかな高低差）
+    // 3. 地形の高さ関数
     // ==========================================
     function getTerrainHeight(x, z) {
-      // 複数のサイン・コサイン波を重ね合わせて自然な丘と谷を生成
       const wave1 = Math.sin(x * 0.045) * Math.cos(z * 0.045) * 8.5;
       const wave2 = Math.sin((x + z) * 0.08) * 3.2;
       const wave3 = Math.cos(x * 0.14 - z * 0.11) * 1.4;
       const detail = Math.sin(x * 0.27) * Math.sin(z * 0.25) * 0.45;
 
-      // 島の端を海に向かって緩やかに下げる
       const dist = Math.sqrt(x * x + z * z) / HALF_MAP;
       const edgeFalloff = Math.max(0, Math.pow(Math.max(0, dist - 0.55) / 0.45, 2) * 14);
-
-      // 中央付近に少し開けた高台を作る
       const centerBump = Math.exp(-(x * x + z * z) / 1400) * 5.0;
 
-      // 湖のくぼみを1か所作成
       const lakeDx = x - 28;
       const lakeDz = z + 22;
       const lakeDip = Math.exp(-(lakeDx * lakeDx + lakeDz * lakeDz) / 380) * 8.5;
@@ -379,7 +572,7 @@
     // ==========================================
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x9bd3f5);
-    scene.fog = new THREE.FogExp2(0x9bd3f5, 0.0095);
+    scene.fog = new THREE.FogExp2(0x9bd3f5, 0.009);
 
     const camera = new THREE.PerspectiveCamera(
       72,
@@ -400,7 +593,7 @@
     // ==========================================
     // 5. ライティング（太陽・環境光）
     // ==========================================
-    const hemiLight = new THREE.HemisphereLight(0xdff4ff, 0x3b593f, 0.75);
+    const hemiLight = new THREE.HemisphereLight(0xdff4ff, 0x3b593f, 0.78);
     scene.add(hemiLight);
 
     const sunLight = new THREE.DirectionalLight(0xfff5e0, 1.8);
@@ -418,7 +611,6 @@
     sunLight.shadow.bias = -0.0005;
     scene.add(sunLight);
 
-    // 太陽の見た目（空に浮かぶ光球）
     const sunDisc = new THREE.Mesh(
       new THREE.SphereGeometry(5, 16, 16),
       new THREE.MeshBasicMaterial({ color: 0xfff8d6, fog: false })
@@ -427,7 +619,7 @@
     scene.add(sunDisc);
 
     // ==========================================
-    // 6. 地形メッシュ生成（高さに応じた頂点カラー）
+    // 6. 地形メッシュ生成（頂点カラー）
     // ==========================================
     const terrainGeo = new THREE.PlaneGeometry(MAP_SIZE, MAP_SIZE, SEGMENTS, SEGMENTS);
     terrainGeo.rotateX(-Math.PI / 2);
@@ -442,20 +634,18 @@
       const y = getTerrainHeight(x, z);
       posAttr.setY(i, y);
 
-      // 高さに応じて色を塗り分け（砂浜・草地・岩肌・雪）
       if (y < WATER_LEVEL + 0.9) {
-        color.setHex(0xd8c390); // 砂浜・水底
+        color.setHex(0xd8c390); // 砂浜
       } else if (y < 4.5) {
-        color.setHex(0x5b9e4b); // 緑の草地
+        color.setHex(0x5b9e4b); // 草地
       } else if (y < 9.0) {
-        color.setHex(0x3f7d3a); // 濃い森の草
+        color.setHex(0x3f7d3a); // 濃い草地
       } else if (y < 12.2) {
         color.setHex(0x7c7f82); // 岩肌
       } else {
-        color.setHex(0xf1f5f9); // 山頂の雪
+        color.setHex(0xf1f5f9); // 雪
       }
 
-      // わずかな色ムラを加えて自然に見せる
       const jitter = (Math.sin(x * 0.5) * Math.cos(z * 0.5)) * 0.03;
       color.offsetHSL(0, 0, jitter);
       colors.push(color.r, color.g, color.b);
@@ -474,7 +664,7 @@
     scene.add(terrainMesh);
 
     // ==========================================
-    // 7. 水面（湖・周囲の海）
+    // 7. 水面（湖・海）
     // ==========================================
     const waterGeo = new THREE.PlaneGeometry(MAP_SIZE * 2.5, MAP_SIZE * 2.5);
     waterGeo.rotateX(-Math.PI / 2);
@@ -498,14 +688,11 @@
     const leafGeo2 = new THREE.ConeGeometry(1.25, 2.6, 7);
     const leafMat = new THREE.MeshStandardMaterial({ color: 0x2d6a3e, roughness: 0.85 });
 
-    // 木をランダム配置
-    for (let i = 0; i < 110; i++) {
+    for (let i = 0; i < 100; i++) {
       const tx = (Math.random() - 0.5) * (MAP_SIZE - 20);
       const tz = (Math.random() - 0.5) * (MAP_SIZE - 20);
       const ty = getTerrainHeight(tx, tz);
-
-      // 水中や高すぎる山頂、初期スポーン地点付近には生やさない
-      if (ty < WATER_LEVEL + 1.2 || ty > 10.5 || Math.hypot(tx, tz) < 8) continue;
+      if (ty < WATER_LEVEL + 1.2 || ty > 10.5 || Math.hypot(tx, tz) < 10) continue;
 
       const tree = new THREE.Group();
       const trunk = new THREE.Mesh(trunkGeo, trunkMat);
@@ -531,10 +718,9 @@
       scene.add(tree);
     }
 
-    // 岩をランダム配置
     const rockGeo = new THREE.DodecahedronGeometry(1, 0);
     const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 });
-    for (let i = 0; i < 45; i++) {
+    for (let i = 0; i < 40; i++) {
       const rx = (Math.random() - 0.5) * (MAP_SIZE - 24);
       const rz = (Math.random() - 0.5) * (MAP_SIZE - 24);
       const ry = getTerrainHeight(rx, rz);
@@ -550,49 +736,32 @@
       scene.add(rock);
     }
 
-    // 空に浮かぶシンプルな雲
     const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, opacity: 0.85 });
     for (let i = 0; i < 16; i++) {
       const cloud = new THREE.Group();
-      const puffCount = 3 + Math.floor(Math.random() * 3);
-      for (let j = 0; j < puffCount; j++) {
+      for (let j = 0; j < 4; j++) {
         const puff = new THREE.Mesh(new THREE.SphereGeometry(4 + Math.random() * 3, 8, 8), cloudMat);
         puff.position.set((j - 1.5) * 4.2, Math.random() * 1.5, Math.random() * 2);
         puff.scale.y = 0.6;
         cloud.add(puff);
       }
-      cloud.position.set(
-        (Math.random() - 0.5) * 260,
-        42 + Math.random() * 18,
-        (Math.random() - 0.5) * 260
-      );
+      cloud.position.set((Math.random() - 0.5) * 260, 42 + Math.random() * 18, (Math.random() - 0.5) * 260);
       scene.add(cloud);
     }
 
     // ==========================================
-    // 9. クリスタル（収集アイテム）生成
+    // 9. クリスタル・敵・弾・回復アイテム・パーティクル
     // ==========================================
     const crystals = [];
     const crystalCoords = [
-      { x: 0, z: -26 },
-      { x: 26, z: -18 },  // 湖のそば
-      { x: -34, z: -12 },
-      { x: 42, z: 16 },
-      { x: -24, z: 36 },
-      { x: 12, z: 44 },
-      { x: -48, z: -38 },
-      { x: 48, z: -42 },
-      { x: -46, z: 18 },
-      { x: 2, z: 2 }      // 丘の中央付近（1個目として見つけやすい）
+      { x: 0, z: -26 }, { x: 26, z: -18 }, { x: -34, z: -12 }, { x: 42, z: 16 },
+      { x: -24, z: 36 }, { x: 12, z: 44 }, { x: -48, z: -38 }, { x: 48, z: -42 },
+      { x: -46, z: 18 }, { x: 2, z: 2 }
     ];
 
     const crystalGeo = new THREE.OctahedronGeometry(0.95, 0);
     const crystalMat = new THREE.MeshStandardMaterial({
-      color: 0x38bdf8,
-      emissive: 0x0284c7,
-      emissiveIntensity: 1.2,
-      roughness: 0.1,
-      metalness: 0.3
+      color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 1.2, roughness: 0.1, metalness: 0.3
     });
     const ringGeo = new THREE.TorusGeometry(1.45, 0.06, 8, 24);
     const ringMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.7 });
@@ -614,114 +783,245 @@
         ring.rotation.x = Math.PI / 2;
         group.add(ring);
 
-        // 遠くからでも場所がわかる光の柱
         const beam = new THREE.Mesh(
           new THREE.CylinderGeometry(0.18, 0.45, 16, 8, 1, true),
           new THREE.MeshBasicMaterial({
-            color: 0x38bdf8,
-            transparent: true,
-            opacity: 0.22,
-            side: THREE.DoubleSide,
-            depthWrite: false
+            color: 0x38bdf8, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false
           })
         );
         beam.position.y = 7.5;
         group.add(beam);
 
         scene.add(group);
-        crystals.push({
-          group,
-          mesh,
-          ring,
-          baseY: y,
-          phase: idx * 0.9,
-          collected: false
-        });
+        crystals.push({ group, mesh, ring, baseY: y, phase: idx * 0.9, collected: false });
       });
     }
 
-    // 収集時のパーティクル
+    // 敵（赤い発光コアを持つドローン／ゴーレム）
+    const enemies = [];
+    const enemyBodyGeo = new THREE.OctahedronGeometry(1.05, 0);
+    const enemyCoreGeo = new THREE.SphereGeometry(0.45, 10, 10);
+    const enemyRingGeo = new THREE.TorusGeometry(1.35, 0.08, 6, 18);
+
+    function spawnEnemy() {
+      let ex, ez, ey, attempts = 0;
+      do {
+        ex = (Math.random() - 0.5) * (MAP_SIZE - 26);
+        ez = (Math.random() - 0.5) * (MAP_SIZE - 26);
+        ey = getTerrainHeight(ex, ez);
+        attempts++;
+      } while (
+        attempts < 25 &&
+        (Math.hypot(ex - camera.position.x, ez - camera.position.z) < 22 || ey < WATER_LEVEL)
+      );
+
+      const group = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: 0x1e293b, roughness: 0.4, metalness: 0.7
+      });
+      const body = new THREE.Mesh(enemyBodyGeo, bodyMat);
+      body.castShadow = true;
+      group.add(body);
+
+      const coreMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+      const core = new THREE.Mesh(enemyCoreGeo, coreMat);
+      group.add(core);
+
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.75 });
+      const ring = new THREE.Mesh(enemyRingGeo, ringMat);
+      ring.rotation.x = Math.PI / 2;
+      group.add(ring);
+
+      const startY = Math.max(ey, WATER_LEVEL) + 2.2;
+      group.position.set(ex, startY, ez);
+      scene.add(group);
+
+      enemies.push({
+        group,
+        body,
+        core,
+        ring,
+        hp: 3,
+        maxHp: 3,
+        speed: 4.5 + Math.random() * 2.5,
+        knockback: new THREE.Vector3(),
+        phase: Math.random() * Math.PI * 2,
+        hitFlash: 0
+      });
+    }
+
+    // プレイヤーのエネルギー弾
+    const bullets = [];
+    const bulletGeo = new THREE.SphereGeometry(0.22, 8, 8);
+    const bulletMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+    function shootBullet() {
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+
+      const mesh = new THREE.Mesh(bulletGeo, bulletMat);
+      mesh.position.copy(camera.position).addScaledVector(dir, 1.0);
+      scene.add(mesh);
+
+      bullets.push({
+        mesh,
+        vel: dir.multiplyScalar(58),
+        life: 1.6
+      });
+      playShootSound();
+    }
+
+    // HP回復アイテムドロップ
+    const heals = [];
+    const healGeo = new THREE.BoxGeometry(0.65, 0.65, 0.65);
+    const healMat = new THREE.MeshStandardMaterial({
+      color: 0x4ade80, emissive: 0x16a34a, emissiveIntensity: 1.0, roughness: 0.2
+    });
+
+    function spawnHeal(pos) {
+      const mesh = new THREE.Mesh(healGeo, healMat);
+      mesh.position.copy(pos);
+      mesh.position.y = Math.max(getTerrainHeight(pos.x, pos.z), WATER_LEVEL) + 1.2;
+      scene.add(mesh);
+      heals.push({ mesh, baseY: mesh.position.y, life: 20, phase: Math.random() * 6 });
+    }
+
+    // パーティクル爆発
     const particles = [];
-    const particleGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
-    function spawnParticles(position) {
-      for (let i = 0; i < 20; i++) {
-        const mat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x38bdf8 : 0xffffff });
+    const particleGeo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
+    function spawnParticles(position, colorHex, count = 20) {
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? colorHex : 0xffffff });
         const p = new THREE.Mesh(particleGeo, mat);
         p.position.copy(position);
         const angle = Math.random() * Math.PI * 2;
-        const speed = 2.5 + Math.random() * 5.0;
+        const speed = 3.0 + Math.random() * 6.0;
         scene.add(p);
         particles.push({
           mesh: p,
           vx: Math.cos(angle) * speed,
-          vy: 2.5 + Math.random() * 4.5,
+          vy: 2.5 + Math.random() * 5.0,
           vz: Math.sin(angle) * speed,
-          life: 0.9 + Math.random() * 0.4
+          life: 0.7 + Math.random() * 0.45
         });
       }
     }
 
     // ==========================================
-    // 10. UI・PointerLockControls・ゲーム状態
+    // 10. UI・ゲーム状態管理
     // ==========================================
     const controls = new PointerLockControls(camera, document.body);
     const startOverlay = document.getElementById('start-overlay');
     const clearOverlay = document.getElementById('clear-overlay');
+    const gameoverOverlay = document.getElementById('gameover-overlay');
     const startBtn = document.getElementById('start-btn');
-    const retryBtn = document.getElementById('retry-btn');
+    const clearRetryBtn = document.getElementById('clear-retry-btn');
+    const overRetryBtn = document.getElementById('over-retry-btn');
     const hud = document.getElementById('hud');
     const crosshair = document.getElementById('crosshair');
+    const hitmarker = document.getElementById('hitmarker');
     const flash = document.getElementById('flash');
+
+    const hpBarFill = document.getElementById('hp-bar-fill');
+    const hpText = document.getElementById('hp-text');
     const crystalCountEl = document.getElementById('crystal-count');
-    const timerValueEl = document.getElementById('timer-value');
-    const clearTimeEl = document.getElementById('clear-time');
+    const killsValueEl = document.getElementById('kills-value');
+    const scoreValueEl = document.getElementById('score-value');
+    const clearScoreEl = document.getElementById('clear-score');
+    const clearKillsEl = document.getElementById('clear-kills');
+    const overScoreEl = document.getElementById('over-score');
+    const overCrystalsEl = document.getElementById('over-crystals');
+
     const minimapCanvas = document.getElementById('minimap');
     const minimapCtx = minimapCanvas.getContext('2d');
 
+    let hp = MAX_HP;
+    let score = 0;
+    let kills = 0;
     let collectedCount = 0;
-    let elapsedTime = 0;
-    let isCleared = false;
+    let gameState = 'title'; // 'title' | 'playing' | 'clear' | 'gameover'
     let velocityY = 0;
     let isOnGround = false;
+    let damageCooldown = 0;
+    let respawnTimer = 0;
 
     const keys = { forward: false, backward: false, left: false, right: false, shift: false };
 
-    function formatTime(sec) {
-      const m = Math.floor(sec / 60).toString().padStart(2, '0');
-      const s = Math.floor(sec % 60).toString().padStart(2, '0');
-      const d = Math.floor((sec % 1) * 10);
-      return `${m}:${s}.${d}`;
+    function updateHUD() {
+      const ratio = Math.max(0, hp / MAX_HP);
+      hpBarFill.style.width = `${ratio * 100}%`;
+      if (ratio > 0.5) {
+        hpBarFill.style.background = 'linear-gradient(90deg, #22c55e, #4ade80)';
+      } else if (ratio > 0.25) {
+        hpBarFill.style.background = 'linear-gradient(90deg, #eab308, #facc15)';
+      } else {
+        hpBarFill.style.background = 'linear-gradient(90deg, #ef4444, #f87171)';
+      }
+      hpText.textContent = `${Math.ceil(hp)}/${MAX_HP}`;
+      crystalCountEl.textContent = `${collectedCount} / ${TOTAL_CRYSTALS}`;
+      killsValueEl.textContent = kills;
+      scoreValueEl.textContent = score;
+    }
+
+    function triggerFlash(colorStr) {
+      flash.style.background = colorStr;
+      flash.style.opacity = '1';
+      setTimeout(() => { flash.style.opacity = '0'; }, 90);
+    }
+
+    function showHitmarker() {
+      hitmarker.style.opacity = '1';
+      setTimeout(() => { hitmarker.style.opacity = '0'; }, 90);
     }
 
     function resetGame() {
+      hp = MAX_HP;
+      score = 0;
+      kills = 0;
       collectedCount = 0;
-      elapsedTime = 0;
-      isCleared = false;
       velocityY = 0;
       isOnGround = true;
+      damageCooldown = 0;
+      respawnTimer = 0;
+      gameState = 'playing';
 
-      createCrystals();
+      bullets.forEach(b => scene.remove(b.mesh));
+      bullets.length = 0;
+      heals.forEach(h => scene.remove(h.mesh));
+      heals.length = 0;
+      enemies.forEach(e => scene.remove(e.group));
+      enemies.length = 0;
+
       const startX = 0;
       const startZ = 18;
       camera.position.set(startX, Math.max(getTerrainHeight(startX, startZ), WATER_LEVEL) + EYE_HEIGHT, startZ);
       camera.lookAt(0, getTerrainHeight(0, 0) + 2, 0);
 
-      crystalCountEl.textContent = `0 / ${TOTAL_CRYSTALS}`;
-      timerValueEl.textContent = '00:00.0';
-      clearOverlay.style.display = 'none';
-    }
+      createCrystals();
+      for (let i = 0; i < MAX_ENEMIES; i++) {
+        spawnEnemy();
+      }
 
-    function triggerFlash() {
-      flash.style.opacity = '1';
-      setTimeout(() => { flash.style.opacity = '0'; }, 80);
+      clearOverlay.style.display = 'none';
+      gameoverOverlay.style.display = 'none';
+      updateHUD();
     }
 
     startBtn.addEventListener('click', () => {
       initAudio();
+      if (gameState === 'title') {
+        resetGame();
+      }
       controls.lock();
     });
 
-    retryBtn.addEventListener('click', () => {
+    clearRetryBtn.addEventListener('click', () => {
+      initAudio();
+      resetGame();
+      controls.lock();
+    });
+
+    overRetryBtn.addEventListener('click', () => {
       initAudio();
       resetGame();
       controls.lock();
@@ -730,6 +1030,7 @@
     controls.addEventListener('lock', () => {
       startOverlay.style.display = 'none';
       clearOverlay.style.display = 'none';
+      gameoverOverlay.style.display = 'none';
       hud.style.display = 'block';
       crosshair.style.display = 'block';
     });
@@ -737,9 +1038,16 @@
     controls.addEventListener('unlock', () => {
       hud.style.display = 'none';
       crosshair.style.display = 'none';
-      if (!isCleared) {
+      if (gameState === 'playing') {
         startOverlay.style.display = 'flex';
         startBtn.textContent = 'クリックして再開';
+      }
+    });
+
+    // 左クリックでショット
+    document.addEventListener('mousedown', (e) => {
+      if (e.button === 0 && controls.isLocked && gameState === 'playing') {
+        shootBullet();
       }
     });
 
@@ -751,8 +1059,8 @@
         case 'KeyD': case 'ArrowRight': keys.right = true; break;
         case 'ShiftLeft': case 'ShiftRight': keys.shift = true; break;
         case 'Space':
-          if (controls.isLocked && isOnGround && !isCleared) {
-            velocityY = 8.6;
+          if (controls.isLocked && isOnGround && gameState === 'playing') {
+            velocityY = 8.8;
             isOnGround = false;
             playJumpSound();
           }
@@ -777,16 +1085,16 @@
     });
 
     // ==========================================
-    // 11. ミニマップ描画
+    // 11. ミニマップ描画（クリスタル＝シアン、敵＝赤、プレイヤー＝白）
     // ==========================================
     function drawMinimap() {
       const size = minimapCanvas.width;
       const half = size / 2;
-      const scale = 0.78; // 1m = 0.78px
+      const scale = 0.8;
 
       minimapCtx.clearRect(0, 0, size, size);
 
-      // レーダーの円形グリッド
+      // レーダーの同心円
       minimapCtx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
       minimapCtx.lineWidth = 1;
       [half * 0.45, half * 0.85].forEach(r => {
@@ -795,37 +1103,41 @@
         minimapCtx.stroke();
       });
 
-      // プレイヤーの向き（XZ平面）
       const lookDir = new THREE.Vector3();
       camera.getWorldDirection(lookDir);
       const playerAngle = Math.atan2(lookDir.x, lookDir.z);
+      const cos = Math.cos(playerAngle - Math.PI);
+      const sin = Math.sin(playerAngle - Math.PI);
 
-      // 未回収クリスタルをプレイヤー相対座標でプロット（上＝正面）
-      crystals.forEach(c => {
-        if (c.collected) return;
-        const dx = c.group.position.x - camera.position.x;
-        const dz = c.group.position.z - camera.position.z;
-
-        // カメラの向きに合わせて回転
-        const cos = Math.cos(playerAngle - Math.PI);
-        const sin = Math.sin(playerAngle - Math.PI);
+      function plotPoint(wx, wz, color, radius, clampToEdge) {
+        const dx = wx - camera.position.x;
+        const dz = wz - camera.position.z;
         const rx = (dx * cos - dz * sin) * scale;
         const ry = (dx * sin + dz * cos) * scale;
-
-        // レーダー円の外にあるものは縁に張り付かせて方向を示す
         const dist = Math.hypot(rx, ry);
         const maxR = half - 8;
-        const clampedX = dist > maxR ? (rx / dist) * maxR : rx;
-        const clampedY = dist > maxR ? (ry / dist) * maxR : ry;
+        if (!clampToEdge && dist > maxR) return;
+        const cx = dist > maxR ? (rx / dist) * maxR : rx;
+        const cy = dist > maxR ? (ry / dist) * maxR : ry;
 
-        minimapCtx.fillStyle = '#38bdf8';
+        minimapCtx.fillStyle = color;
         minimapCtx.beginPath();
-        minimapCtx.arc(half - clampedX, half + clampedY, 3.8, 0, Math.PI * 2);
+        minimapCtx.arc(half - cx, half + cy, radius, 0, Math.PI * 2);
         minimapCtx.fill();
+      }
+
+      // クリスタル（シアン）
+      crystals.forEach(c => {
+        if (!c.collected) plotPoint(c.group.position.x, c.group.position.z, '#38bdf8', 4, true);
       });
 
-      // 中央のプレイヤー矢印
-      minimapCtx.fillStyle = '#f8fafc';
+      // 敵（赤）
+      enemies.forEach(e => {
+        plotPoint(e.group.position.x, e.group.position.z, '#ef4444', 3.2, false);
+      });
+
+      // プレイヤー（白の矢印）
+      minimapCtx.fillStyle = '#ffffff';
       minimapCtx.beginPath();
       minimapCtx.moveTo(half, half - 6);
       minimapCtx.lineTo(half - 4.5, half + 5);
@@ -836,26 +1148,39 @@
     }
 
     // ==========================================
-    // 12. メインループ
+    // 12. メインアニメーションループ
     // ==========================================
     const clock = new THREE.Clock();
     const moveDir = new THREE.Vector3();
+    const toPlayer = new THREE.Vector3();
 
     function animate() {
       requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), 0.05);
       const now = clock.elapsedTime;
 
-      // 水面のわずかな揺れ
       waterMesh.position.y = WATER_LEVEL + Math.sin(now * 1.4) * 0.08;
 
-      // クリスタルの回転・上下アニメーション
+      // クリスタル回転
       crystals.forEach(c => {
         if (c.collected) return;
         c.group.position.y = c.baseY + Math.sin(now * 2.2 + c.phase) * 0.35;
         c.mesh.rotation.y += delta * 1.8;
         c.ring.rotation.z -= delta * 1.2;
       });
+
+      // 回復アイテム回転
+      for (let i = heals.length - 1; i >= 0; i--) {
+        const h = heals[i];
+        h.life -= delta;
+        if (h.life <= 0) {
+          scene.remove(h.mesh);
+          heals.splice(i, 1);
+          continue;
+        }
+        h.mesh.position.y = h.baseY + Math.sin(now * 3.0 + h.phase) * 0.25;
+        h.mesh.rotation.y += delta * 2.0;
+      }
 
       // パーティクル更新
       for (let i = particles.length - 1; i >= 0; i--) {
@@ -866,18 +1191,27 @@
           particles.splice(i, 1);
           continue;
         }
-        p.vy -= 12 * delta;
+        p.vy -= 14 * delta;
         p.mesh.position.x += p.vx * delta;
         p.mesh.position.y += p.vy * delta;
         p.mesh.position.z += p.vz * delta;
         p.mesh.scale.setScalar(Math.max(0.01, p.life));
       }
 
-      // プレイ中のプレイヤー更新
-      if (controls.isLocked && !isCleared) {
-        elapsedTime += delta;
-        timerValueEl.textContent = formatTime(elapsedTime);
+      // プレイ中のみ進行
+      if (controls.isLocked && gameState === 'playing') {
+        if (damageCooldown > 0) damageCooldown -= delta;
 
+        // 敵リスポーン管理
+        if (enemies.length < MAX_ENEMIES) {
+          respawnTimer += delta;
+          if (respawnTimer > 3.5) {
+            respawnTimer = 0;
+            spawnEnemy();
+          }
+        }
+
+        // プレイヤー移動
         moveDir.set(0, 0, 0);
         if (keys.forward) moveDir.z += 1;
         if (keys.backward) moveDir.z -= 1;
@@ -886,17 +1220,16 @@
 
         if (moveDir.lengthSq() > 0) {
           moveDir.normalize();
-          const speed = keys.shift ? 13.0 : 7.5;
+          const speed = keys.shift ? 13.5 : 8.0;
           controls.moveForward(moveDir.z * speed * delta);
           controls.moveRight(moveDir.x * speed * delta);
 
-          // 島の範囲内に制限
           const limit = HALF_MAP - 4;
           camera.position.x = Math.max(-limit, Math.min(limit, camera.position.x));
           camera.position.z = Math.max(-limit, Math.min(limit, camera.position.z));
         }
 
-        // 重力と地形への接地判定
+        // 重力と地形接地
         const groundY = Math.max(getTerrainHeight(camera.position.x, camera.position.z), WATER_LEVEL - 0.5);
         velocityY -= 22 * delta;
         camera.position.y += velocityY * delta;
@@ -909,22 +1242,134 @@
           isOnGround = false;
         }
 
+        // 弾の更新と敵との当たり判定
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          const b = bullets[i];
+          b.life -= delta;
+          b.mesh.position.addScaledVector(b.vel, delta);
+
+          let hit = false;
+          for (let j = enemies.length - 1; j >= 0; j--) {
+            const e = enemies[j];
+            if (b.mesh.position.distanceTo(e.group.position) < 1.65) {
+              hit = true;
+              e.hp -= 1;
+              e.hitFlash = 0.15;
+              showHitmarker();
+
+              // ノックバック
+              const kbDir = b.vel.clone().normalize();
+              kbDir.y = 0.35;
+              e.knockback.addScaledVector(kbDir, 12);
+
+              spawnParticles(b.mesh.position, 0xf43f5e, 6);
+
+              if (e.hp <= 0) {
+                playExplosionSound();
+                spawnParticles(e.group.position, 0xef4444, 24);
+                scene.remove(e.group);
+                enemies.splice(j, 1);
+
+                kills++;
+                score += 100;
+                updateHUD();
+
+                // 40%の確率でHP回復アイテムをドロップ
+                if (Math.random() < 0.4) {
+                  spawnHeal(e.group.position);
+                }
+              }
+              break;
+            }
+          }
+
+          if (hit || b.life <= 0) {
+            scene.remove(b.mesh);
+            bullets.splice(i, 1);
+          }
+        }
+
+        // 敵AIの更新
+        enemies.forEach(e => {
+          e.body.rotation.y += delta * 2.0;
+          e.ring.rotation.z -= delta * 2.6;
+
+          if (e.hitFlash > 0) {
+            e.hitFlash -= delta;
+            e.core.material.color.setHex(0xffffff);
+          } else {
+            e.core.material.color.setHex(0xef4444);
+          }
+
+          // ノックバック減衰
+          e.group.position.addScaledVector(e.knockback, delta);
+          e.knockback.multiplyScalar(Math.pow(0.05, delta));
+
+          toPlayer.subVectors(camera.position, e.group.position);
+          const dist = toPlayer.length();
+
+          // 一定距離以内に近づくと追跡
+          if (dist < 42) {
+            toPlayer.y = 0;
+            if (toPlayer.lengthSq() > 0.01) {
+              toPlayer.normalize();
+              e.group.position.addScaledVector(toPlayer, e.speed * delta);
+            }
+          }
+
+          // 地形に沿って浮遊
+          const enemyGround = Math.max(getTerrainHeight(e.group.position.x, e.group.position.z), WATER_LEVEL);
+          e.group.position.y = enemyGround + 2.0 + Math.sin(now * 3.0 + e.phase) * 0.45;
+
+          // 接触ダメージ判定
+          if (dist < 2.1 && damageCooldown <= 0) {
+            hp = Math.max(0, hp - 18);
+            damageCooldown = 0.85;
+            playDamageSound();
+            triggerFlash('radial-gradient(circle, rgba(239,68,68,0.45) 0%, rgba(220,38,38,0.2) 70%, transparent 100%)');
+            updateHUD();
+
+            if (hp <= 0) {
+              gameState = 'gameover';
+              overScoreEl.textContent = score;
+              overCrystalsEl.textContent = `${collectedCount} / ${TOTAL_CRYSTALS}`;
+              controls.unlock();
+              gameoverOverlay.style.display = 'flex';
+            }
+          }
+        });
+
+        // 回復アイテム取得判定
+        for (let i = heals.length - 1; i >= 0; i--) {
+          const h = heals[i];
+          if (camera.position.distanceTo(h.mesh.position) < 2.4) {
+            hp = Math.min(MAX_HP, hp + 25);
+            playHealSound();
+            triggerFlash('radial-gradient(circle, rgba(74,222,128,0.4) 0%, transparent 70%)');
+            scene.remove(h.mesh);
+            heals.splice(i, 1);
+            updateHUD();
+          }
+        }
+
         // クリスタル収集判定
         crystals.forEach(c => {
           if (c.collected) return;
-          if (camera.position.distanceTo(c.group.position) < 2.6) {
+          if (camera.position.distanceTo(c.group.position) < 2.7) {
             c.collected = true;
             c.group.visible = false;
             collectedCount++;
-            crystalCountEl.textContent = `${collectedCount} / ${TOTAL_CRYSTALS}`;
-            spawnParticles(c.group.position);
-            triggerFlash();
+            score += 250;
+            spawnParticles(c.group.position, 0x38bdf8, 22);
+            triggerFlash('radial-gradient(circle, rgba(56,189,248,0.45) 0%, transparent 70%)');
             playCollectSound(collectedCount);
+            updateHUD();
 
             if (collectedCount >= TOTAL_CRYSTALS) {
-              isCleared = true;
+              gameState = 'clear';
               playClearSound();
-              clearTimeEl.textContent = formatTime(elapsedTime);
+              clearScoreEl.textContent = score;
+              clearKillsEl.textContent = kills;
               controls.unlock();
               clearOverlay.style.display = 'flex';
             }
@@ -937,14 +1382,14 @@
       renderer.render(scene, camera);
     }
 
-    // 初期化してループ開始
-    resetGame();
+    // 初期表示用に背景の地形を一度セットしてループ開始
+    camera.position.set(0, getTerrainHeight(0, 18) + EYE_HEIGHT, 18);
+    camera.lookAt(0, getTerrainHeight(0, 0) + 2, 0);
+    createCrystals();
+
     window.onload = () => {
       animate();
     };
   </script>
 </body>
 </html>
-```
-
-このコードをそのまま `index.html` として保存（またはGitHub Pagesにアップロード）すればすぐに遊べます。さらに「スタミナゲージを足したい」「制限時間モードにしたい」などの追加アイデアがあればいつでも教えてください！
