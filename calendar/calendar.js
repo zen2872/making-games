@@ -264,7 +264,6 @@ function renderHorizon() {
     label.textContent = p.day;
     topoSvg.appendChild(label);
   });
-}
 
 function drawRidge(pts, H, fill, stroke) {
   let d = `M 0 ${H} L 0 ${pts[0].y} L ${pts[0].x}${pts[0].y}`;
