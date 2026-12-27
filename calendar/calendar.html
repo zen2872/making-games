@@ -3,95 +3,122 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ORBIT CALENDAR - 進化する軌道カレンダー</title>
+  <title>AURA SHIFT CALENDAR</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌌</text></svg>">
   <link rel="stylesheet" href="calendar.css" />
 </head>
-<body class="stage-1">
-  <!-- 背景の星屑パーティクル用 -->
-  <div id="starfield" class="starfield"></div>
-
+<body class="time-night">
   <div class="app">
     <!-- ヘッダー -->
     <header class="header">
       <div>
-        <div class="title-row">
-          <h1>ORBIT CALENDAR</h1>
-          <span id="cosmosBadge" class="cosmos-badge">Lv.1 静寂の星雲</span>
-        </div>
-        <p class="subtitle">予定を入れるほど宇宙が進化し、星座が浮かび上がるカレンダー</p>
+        <h1>AURA SHIFT CALENDAR</h1>
+        <p class="subtitle">予定の量で形が変わり、時間帯で空気が変わるカレンダー</p>
       </div>
       <div class="controls">
+        <!-- 時間帯テーマ手動プレビュー -->
+        <div class="time-switcher" title="時間帯テーマのテスト切替">
+          <button data-time="auto" class="time-btn active">自動</button>
+          <button data-time="morning" class="time-btn">朝</button>
+          <button data-time="day" class="time-btn">昼</button>
+          <button data-time="sunset" class="time-btn">夕</button>
+          <button data-time="night" class="time-btn">夜</button>
+        </div>
         <button id="prevMonthBtn" class="btn">◀</button>
         <h2 id="monthLabel">2026年 12月</h2>
         <button id="nextMonthBtn" class="btn">▶</button>
-        <button id="randomBtn" class="btn accent">🪐 惑星を誕生させる</button>
+        <button id="sampleBtn" class="btn accent">✨ サンプル追加</button>
       </div>
     </header>
 
-    <!-- オーラバランス＆進化ゲージ -->
-    <section class="balance-panel">
-      <div class="balance-header">
-        <span>今月のオーラバランス</span>
-        <span id="totalEnergyLabel">引力エネルギー: 0 / 10 ⚡（次の進化まで 10）</span>
+    <!-- 上部ダッシュボード（ワークライフバランス ＆ カウントダウン） -->
+    <section class="dashboard">
+      <!-- ワークライフバランス -->
+      <div class="panel">
+        <div class="panel-header">
+          <span>ワークライフバランス</span>
+          <span id="wlbStatus">バランス計測中</span>
+        </div>
+        <div id="balanceBar" class="balance-bar"></div>
+        <div id="balanceLegend" class="balance-legend"></div>
       </div>
-      <div id="balanceBar" class="balance-bar"></div>
-      <div id="balanceLegend" class="balance-legend"></div>
+
+      <!-- カウントダウン -->
+      <div class="panel">
+        <div class="panel-header">
+          <span>⏳ カウントダウン</span>
+          <span id="totalEnergyLabel">ワクワク総量: 0 ⚡</span>
+        </div>
+        <div id="countdownList" class="countdown-list">
+          <span class="empty-hint">予定追加時に「カウントダウンする」を選ぶと表示されます</span>
+        </div>
+      </div>
     </section>
 
-    <!-- 軌道キャンバス領域 -->
-    <main class="orbit-stage">
-      <!-- 惑星同士を結ぶ星座SVGレイヤー -->
-      <svg id="constellationSvg" class="constellation-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
-
-      <!-- 中央の太陽（予定の量で成長する） -->
-      <div id="sunCore" class="sun-core">
-        <span id="sunMonthText">12月</span>
-        <small id="sunCountText">0 惑星</small>
-      </div>
-
-      <!-- 同心円リング -->
-      <div class="orbit-ring ring-1"></div>
-      <div class="orbit-ring ring-2"></div>
-      <div class="orbit-ring ring-3"></div>
-      <div class="orbit-ring ring-4"></div>
-
-      <!-- 日付ノード -->
-      <div id="orbitNodes" class="orbit-nodes"></div>
-
-      <!-- ホバー時のプレビューラベル -->
-      <div id="hoverTooltip" class="hover-tooltip hidden"></div>
+    <!-- 可変サイズ（弾力）カレンダー本体 -->
+    <main class="calendar-wrapper">
+      <div id="calendarFlex" class="calendar-flex"></div>
     </main>
   </div>
 
-  <!-- 予定追加モーダル -->
+  <!-- 予定追加・編集モーダル -->
   <div id="modalOverlay" class="modal-overlay hidden">
     <div class="modal">
       <div class="modal-header">
-        <h3 id="modalDateTitle">2026年12月17日</h3>
+        <h3 id="modalDateTitle">2026年12月1日</h3>
         <button id="closeModalBtn" class="close-btn">✕</button>
       </div>
 
+      <!-- その日の予定リスト -->
       <ul id="eventList" class="event-list"></ul>
 
+      <!-- 新規予定フォーム -->
       <form id="eventForm" class="event-form">
-        <input type="text" id="eventTitle" placeholder="予定を入力（例：深夜のドライブ）" required />
-        
-        <div class="form-row">
-          <label>惑星タイプ（オーラカラー）</label>
-          <select id="eventCategory">
-            <option value="fun">🎉 遊び・趣味（ネオンピンク）</option>
-            <option value="work">💼 仕事・挑戦（サイバーブルー）</option>
-            <option value="relax">🌿 リラックス（エメラルド）</option>
-            <option value="idea">💡 ひらめき（サンライト）</option>
-          </select>
+        <input type="text" id="eventTitle" placeholder="予定名（例：夜勤バイト、温泉旅行）" required />
+
+        <div class="form-row-inline">
+          <div class="form-col">
+            <label>カテゴリ</label>
+            <select id="eventCategory">
+              <option value="work">💼 仕事・日勤</option>
+              <option value="night">🌙 夜勤・三交代</option>
+              <option value="fun">🎉 遊び・趣味</option>
+              <option value="relax">🌿 リラックス</option>
+              <option value="idea">💡 ひらめき・勉強</option>
+            </select>
+          </div>
+          <div class="form-col">
+            <label>ワクワク度: <span id="energyValue">3</span> ⚡</label>
+            <input type="range" id="eventEnergy" min="1" max="5" value="3" />
+          </div>
         </div>
 
-        <div class="form-row">
-          <label>惑星の大きさ（ワクワク度）: <span id="energyValue">3</span> ⚡</label>
-          <input type="range" id="eventEnergy" min="1" max="5" value="3" />
+        <div class="form-row-inline">
+          <div class="form-col">
+            <label>開始時間</label>
+            <input type="time" id="eventStartTime" value="09:00" />
+          </div>
+          <div class="form-col">
+            <label>終了時間</label>
+            <input type="time" id="eventEndTime" value="17:00" />
+          </div>
         </div>
 
-        <button type="submit" class="btn submit-btn">軌道に打ち上げる</button>
+        <!-- チェックボックスオプション -->
+        <div class="checkbox-row">
+          <label class="check-label">
+            <input type="checkbox" id="eventOvernight" />
+            🌙 日をまたぐ（翌日に続く夜勤・シフト）
+          </label>
+          <label class="check-label">
+            <input type="checkbox" id="eventCountdown" />
+            ⏳ カウントダウンに表示
+          </label>
+        </div>
+
+        <textarea id="eventMemo" rows="2" placeholder="メモ（持ち物、引き継ぎ事項、楽しみなことなど）"></textarea>
+
+        <button type="submit" class="btn submit-btn">カレンダーに追加</button>
       </form>
     </div>
   </div>
