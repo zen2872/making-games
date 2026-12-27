@@ -4,67 +4,82 @@
   padding: 0;
 }
 
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  min-height: 100vh;
-  padding: 20px;
-  transition: background 1.2s ease, color 0.6s ease, filter 1s ease;
-  position: relative;
-  overflow-x: hidden;
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", sans-serif;
+  transition: background 1.4s ease, color 0.8s ease, filter 1s ease;
 }
 
-/* 時間帯による空・背景テーマ */
+/* 時間帯ごとの空の色 */
 body.time-morning {
-  background: linear-gradient(180deg, #7dd3fc 0%, #fef3c7 60%, #fed7aa 100%);
-  color: #1e293b;
-  --card-bg: rgba(255, 255, 255, 0.72);
-  --card-border: rgba(15, 23, 42, 0.12);
-  --sub-text: #475569;
-  --mountain-top: rgba(14, 165, 233, 0.75);
-  --mountain-bottom: rgba(30, 58, 138, 0.9);
-  --grid-line: rgba(15, 23, 42, 0.12);
+  background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 42%, #fde68a 78%, #fdba74 100%);
+  color: #0f172a;
+  --ridge-main: rgba(15, 23, 42, 0.85);
+  --ridge-mid: rgba(30, 58, 138, 0.45);
+  --ridge-far: rgba(56, 189, 248, 0.25);
+  --ridge-line: rgba(255, 255, 255, 0.75);
+  --hud-color: rgba(15, 23, 42, 0.85);
 }
 body.time-day {
-  background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 55%, #f0f9ff 100%);
+  background: linear-gradient(180deg, #0284c7 0%, #38bdf8 48%, #e0f2fe 100%);
   color: #0f172a;
-  --card-bg: rgba(255, 255, 255, 0.78);
-  --card-border: rgba(15, 23, 42, 0.1);
-  --sub-text: #475569;
-  --mountain-top: rgba(16, 185, 129, 0.78);
-  --mountain-bottom: rgba(6, 78, 59, 0.92);
-  --grid-line: rgba(15, 23, 42, 0.1);
+  --ridge-main: rgba(15, 23, 42, 0.82);
+  --ridge-mid: rgba(14, 116, 144, 0.45);
+  --ridge-far: rgba(255, 255, 255, 0.22);
+  --ridge-line: rgba(255, 255, 255, 0.85);
+  --hud-color: rgba(15, 23, 42, 0.85);
 }
 body.time-sunset {
-  background: linear-gradient(180deg, #312e81 0%, #be185d 50%, #f97316 100%);
+  background: linear-gradient(180deg, #1e1b4b 0%, #7e22ce 38%, #db2777 68%, #f97316 100%);
   color: #f8fafc;
-  --card-bg: rgba(255, 255, 255, 0.12);
-  --card-border: rgba(255, 255, 255, 0.22);
-  --sub-text: #fde68a;
-  --mountain-top: rgba(244, 114, 182, 0.72);
-  --mountain-bottom: rgba(30, 27, 75, 0.95);
-  --grid-line: rgba(255, 255, 255, 0.15);
+  --ridge-main: rgba(12, 10, 29, 0.92);
+  --ridge-mid: rgba(131, 24, 67, 0.55);
+  --ridge-far: rgba(251, 146, 60, 0.25);
+  --ridge-line: rgba(254, 240, 138, 0.75);
+  --hud-color: rgba(255, 255, 255, 0.9);
 }
 body.time-night {
-  background: linear-gradient(180deg, #070b19 0%, #1e1b4b 65%, #0f172a 100%);
+  background: linear-gradient(180deg, #020617 0%, #0f172a 48%, #1e1b4b 100%);
   color: #f8fafc;
-  --card-bg: rgba(255, 255, 255, 0.06);
-  --card-border: rgba(255, 255, 255, 0.14);
-  --sub-text: #94a3b8;
-  --mountain-top: rgba(99, 102, 241, 0.75);
-  --mountain-bottom: rgba(15, 23, 42, 0.96);
-  --grid-line: rgba(255, 255, 255, 0.1);
+  --ridge-main: rgba(6, 10, 22, 0.94);
+  --ridge-mid: rgba(49, 46, 129, 0.48);
+  --ridge-far: rgba(99, 102, 241, 0.16);
+  --ridge-line: rgba(165, 180, 252, 0.65);
+  --hud-color: rgba(248, 250, 252, 0.88);
 }
 
-body.weather-cloudy { filter: saturate(0.75) brightness(0.95); }
-body.weather-rain { filter: saturate(0.65) brightness(0.9); }
+body.weather-cloudy { filter: saturate(0.72) brightness(0.94); }
+body.weather-rain { filter: saturate(0.6) brightness(0.88); }
 
-/* 季節・天候パーティクル */
+/* ワークライフバランスが空に溶け込むオーロラレイヤー */
+.aurora-layer {
+  position: fixed;
+  inset: -10% -10% 35% -10%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse at 25% 40%, rgba(52, 211, 153, 0.55), transparent 55%),
+    radial-gradient(ellipse at 65% 30%, rgba(244, 114, 182, 0.45), transparent 50%),
+    radial-gradient(ellipse at 50% 60%, rgba(56, 189, 248, 0.4), transparent 55%);
+  filter: blur(48px);
+  transition: opacity 1.5s ease;
+  animation: auroraDrift 14s ease-in-out infinite alternate;
+}
+
+@keyframes auroraDrift {
+  0% { transform: translateX(-4%) scaleY(0.95); }
+  100% { transform: translateX(4%) scaleY(1.1); }
+}
+
+/* 季節・天候のパーティクル */
 .ambient-layer {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 0;
-  overflow: hidden;
+  z-index: 1;
 }
 
 .particle {
@@ -72,143 +87,31 @@ body.weather-rain { filter: saturate(0.65) brightness(0.9); }
   top: -10%;
   animation: fall linear infinite;
 }
-.particle.snow { width: 6px; height: 6px; background: rgba(255,255,255,0.85); border-radius: 50%; }
-.particle.rain { width: 1.5px; height: 18px; background: linear-gradient(to bottom, transparent, rgba(147,197,253,0.8)); animation-name: rainFall; }
-.particle.sakura { width: 10px; height: 7px; background: #fbcfe8; border-radius: 100% 0 100% 0; opacity: 0.85; }
-.particle.autumn { width: 10px; height: 8px; background: #fb923c; border-radius: 80% 0 80% 0; opacity: 0.85; }
-.particle.summer { width: 5px; height: 5px; background: #fde047; border-radius: 50%; box-shadow: 0 0 8px #fde047; animation-name: floatUp; }
+.particle.snow { width: 5px; height: 5px; background: rgba(255,255,255,0.8); border-radius: 50%; }
+.particle.rain { width: 1.5px; height: 22px; background: linear-gradient(to bottom, transparent, rgba(186,230,253,0.75)); animation-name: rainFall; }
+.particle.sakura { width: 9px; height: 6px; background: #fbcfe8; border-radius: 100% 0 100% 0; opacity: 0.85; }
+.particle.autumn { width: 9px; height: 7px; background: #fb923c; border-radius: 80% 0 80% 0; opacity: 0.85; }
+.particle.summer { width: 4px; height: 4px; background: #fde047; border-radius: 50%; box-shadow: 0 0 10px #fde047; animation-name: floatUp; }
 
 @keyframes fall {
   0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0.9; }
-  100% { transform: translateY(115vh) translateX(40px) rotate(360deg); opacity: 0.2; }
+  100% { transform: translateY(115vh) translateX(45px) rotate(360deg); opacity: 0.1; }
 }
 @keyframes rainFall {
   0% { transform: translateY(0) translateX(0); opacity: 0.85; }
-  100% { transform: translateY(115vh) translateX(-25px); opacity: 0.2; }
+  100% { transform: translateY(115vh) translateX(-30px); opacity: 0.1; }
 }
 @keyframes floatUp {
-  0% { transform: translateY(110vh) translateX(0); opacity: 0; }
-  50% { opacity: 0.85; }
-  100% { transform: translateY(-10vh) translateX(25px); opacity: 0; }
+  0% { transform: translateY(105vh) translateX(0); opacity: 0; }
+  50% { opacity: 0.9; }
+  100% { transform: translateY(-10vh) translateX(30px); opacity: 0; }
 }
 
-.app {
-  position: relative;
-  z-index: 1;
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-/* ヘッダー */
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-bottom: 16px;
-}
-
-.title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-h1 { font-size: 1.45rem; letter-spacing: 0.12em; }
-.subtitle { font-size: 0.82rem; color: var(--sub-text); margin-top: 2px; }
-
-.env-badge {
-  font-size: 0.74rem;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  backdrop-filter: blur(8px);
-}
-
-.controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-
-.time-switcher {
-  display: flex;
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 999px;
-  padding: 2px;
-}
-.time-btn {
-  background: none;
-  border: none;
-  color: inherit;
-  font-size: 0.75rem;
-  padding: 4px 9px;
-  border-radius: 999px;
-  cursor: pointer;
-  opacity: 0.65;
-}
-.time-btn.active { background: rgba(99, 102, 241, 0.85); color: #fff; opacity: 1; }
-
-.btn {
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  color: inherit;
-  padding: 7px 13px;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: 0.2s;
-  font-size: 0.85rem;
-}
-.btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
-
-/* ダッシュボード */
-.dashboard {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 14px;
-  margin-bottom: 16px;
-}
-@media (max-width: 768px) { .dashboard { grid-template-columns: 1fr; } }
-
-.panel {
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 16px;
-  padding: 14px 18px;
-  backdrop-filter: blur(12px);
-}
-.panel-header { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: bold; margin-bottom: 10px; }
-
-.balance-bar { display: flex; height: 14px; background: rgba(0,0,0,0.2); border-radius: 999px; overflow: hidden; gap: 2px; }
-.balance-segment { height: 100%; transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
-.balance-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; font-size: 0.76rem; color: var(--sub-text); }
-.legend-item { display: flex; align-items: center; gap: 5px; }
-.legend-dot { width: 9px; height: 9px; border-radius: 50%; }
-
-.countdown-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.countdown-chip {
-  display: flex; align-items: center; gap: 6px;
-  background: rgba(99, 102, 241, 0.18);
-  border: 1px solid rgba(99, 102, 241, 0.35);
-  padding: 5px 10px; border-radius: 999px; font-size: 0.8rem;
-}
-.countdown-chip strong { color: #f472b6; }
-.empty-hint { font-size: 0.78rem; color: var(--sub-text); }
-
-/* 地形キャンバスステージ */
-.topo-stage {
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 20px;
-  padding: 16px;
-  backdrop-filter: blur(12px);
-}
-
-.topo-scroll {
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding-bottom: 8px;
-}
-
-.topo-canvas-wrap {
-  position: relative;
-  width: 100%;
-  min-width: 980px;
-  height: 360px;
+/* フルスクリーン地形キャンバス */
+.horizon-viewport {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
 }
 
 .topo-svg {
@@ -217,110 +120,211 @@ h1 { font-size: 1.45rem; letter-spacing: 0.12em; }
   display: block;
 }
 
-.peak-node {
+.peak-hit {
   cursor: pointer;
-  transition: transform 0.2s ease, r 0.2s ease;
+}
+
+.peak-dot {
+  cursor: pointer;
+  transition: r 0.2s ease, opacity 0.2s ease;
 }
 
 .night-bridge {
-  animation: bridgeGlow 2.4s ease-in-out infinite alternate;
+  animation: bridgePulse 2.8s ease-in-out infinite alternate;
 }
 
-@keyframes bridgeGlow {
-  0% { stroke-opacity: 0.65; }
+@keyframes bridgePulse {
+  0% { stroke-opacity: 0.55; }
   100% { stroke-opacity: 1; }
 }
 
-.topo-tooltip {
-  position: absolute;
-  top: 10px;
+.beacon-beam {
+  animation: beamPulse 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes beamPulse {
+  0% { opacity: 0.35; }
+  100% { opacity: 0.9; }
+}
+
+/* ミニマルHUD（枠なし・背景なし） */
+.hud {
+  position: fixed;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--hud-color);
+  letter-spacing: 0.12em;
+  user-select: none;
+}
+
+.hud-top-left {
+  top: 28px;
+  left: 34px;
+}
+
+.hud-top-right {
+  top: 30px;
+  right: 34px;
+  gap: 18px;
+}
+
+.hud-month {
+  font-size: 1.35rem;
+  font-weight: 300;
+  letter-spacing: 0.18em;
+}
+
+.hud-btn {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.hud-btn:hover { opacity: 1; transform: scale(1.2); }
+
+.hud-meta {
+  font-size: 0.78rem;
+  opacity: 0.78;
+}
+
+.hud-btn-text {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  letter-spacing: 0.1em;
+}
+.hud-btn-text:hover { opacity: 1; text-decoration: underline; }
+
+/* ホバー時だけ空に浮かぶ座標情報 */
+.hover-hud {
+  position: fixed;
+  top: 82px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(15, 23, 42, 0.92);
-  color: #f8fafc;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  padding: 8px 16px;
-  border-radius: 999px;
-  font-size: 0.82rem;
+  z-index: 12;
+  color: var(--hud-color);
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+  text-align: center;
   pointer-events: none;
-  z-index: 20;
-  white-space: nowrap;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
 }
-.topo-tooltip.hidden { display: none; }
+.hover-hud.hidden { display: none; }
 
-.topo-hint {
-  font-size: 0.76rem;
-  color: var(--sub-text);
-  margin-top: 6px;
-  text-align: right;
-}
-
-/* モーダル */
+/* 予定入力オーバーレイ（ミニマルなガラス調） */
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(6px);
+  background: rgba(2, 6, 23, 0.55);
+  backdrop-filter: blur(12px);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 100;
+  z-index: 50;
 }
 .modal-overlay.hidden { display: none; }
 
 .modal {
-  background: #13182b;
+  width: 90%;
+  max-width: 390px;
   color: #f8fafc;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 20px;
-  padding: 22px;
-  width: 92%;
-  max-width: 440px;
-  max-height: 90vh;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
-.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.close-btn { background: none; border: none; color: #94a3b8; font-size: 1.2rem; cursor: pointer; }
 
-.event-list { list-style: none; margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px; }
-.event-item {
-  background: rgba(255, 255, 255, 0.06);
-  padding: 9px 12px;
-  border-radius: 10px;
-  font-size: 0.84rem;
+.modal-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: baseline;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  padding-bottom: 8px;
 }
-.delete-btn { background: none; border: none; color: #f87171; cursor: pointer; font-size: 0.8rem; }
+.modal-date { font-size: 1.4rem; font-weight: 300; letter-spacing: 0.15em; }
+.close-btn { background: none; border: none; color: #cbd5e1; font-size: 1.2rem; cursor: pointer; }
 
-.event-form { display: flex; flex-direction: column; gap: 10px; }
+.event-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 160px;
+  overflow-y: auto;
+}
+.event-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0 6px 10px;
+  font-size: 0.85rem;
+}
+.delete-btn { background: none; border: none; color: #f87171; cursor: pointer; font-size: 0.78rem; }
+
+.event-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .event-form input[type="text"],
 .event-form input[type="time"],
 .event-form select,
 .event-form textarea {
   width: 100%;
-  padding: 9px 10px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  background: rgba(255, 255, 255, 0.08);
+  padding: 10px 4px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
   color: #fff;
   font-family: inherit;
+  font-size: 0.9rem;
+  outline: none;
 }
-.event-form select option { background: #13182b; }
-
-.form-row-inline { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.form-col { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: #cbd5e1; }
-
-.checkbox-row {
-  display: flex; flex-direction: column; gap: 6px;
-  font-size: 0.82rem; color: #e2e8f0;
-  background: rgba(255, 255, 255, 0.04);
-  padding: 8px 10px; border-radius: 10px;
+.event-form select option { background: #0f172a; }
+.event-form input:focus, .event-form select:focus, .event-form textarea:focus {
+  border-bottom-color: #fde047;
 }
-.check-label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: end;
+}
+
+.energy-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: #cbd5e1;
+}
+
+.toggle-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: #e2e8f0;
+}
+.toggle-row label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 
 .submit-btn {
-  background: linear-gradient(135deg, #38bdf8, #818cf8);
-  color: #fff; border
+  margin-top: 6px;
+  padding: 11px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  color: #fff;
+  letter-spacing: 0.25em;
+  cursor: pointer;
+  transition: 0.25s;
+}
+.submit-btn:hover { background: rgba(255, 255, 255, 0.28); }
