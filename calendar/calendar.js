@@ -12,7 +12,17 @@ let currentDate = new Date();
 let selectedDateKey = null;
 let eventsData = JSON.parse(localStorage.getItem("aura_shift_events") || "{}");
 
+// 環境テーマの状態
+let timeMode = "auto";      // auto | morning | day | sunset | night
+let detectedWeather = "clear"; // clear | cloudy | rain | snow
+let manualWeatherModes = ["auto", "clear", "rain", "snow"];
+let manualWeatherIndex = 0;
+
 // DOM
+const ambientLayer = document.getElementById("ambientLayer");
+const envBadge = document.getElementById("envBadge");
+const weatherToggleBtn = document.getElementById("weatherToggleBtn");
+
 const calendarFlex = document.getElementById("calendarFlex");
 const monthLabel = document.getElementById("monthLabel");
 const balanceBar = document.getElementById("balanceBar");
@@ -30,32 +40,116 @@ const energyValueLabel = document.getElementById("energyValue");
 const eventCategorySelect = document.getElementById("eventCategory");
 const eventOvernightCheck = document.getElementById("eventOvernight");
 
-// 初期設定
-applyTimeTheme("auto");
+// 初期設定（時刻・季節・天気の自動反映）
+updateEnvironment();
+fetchLocalWeather();
+// 1分ごとに現在時刻をチェックして自動で背景を切り替え
+setInterval(() => {
+  if (timeMode === "auto") updateEnvironment();
+}, 60000);
+
 renderAll();
+
+// --- 環境（時刻・季節・天候）ロジック ---
+function getCurrentSeason() {
+  const month = new Date().getMonth() + 1;
+  if (month >= 3 && month <= 5) return { key: "spring", label: "🌸 春", particle: "sakura" };
+  if (month >= 6 && month <= 8) return { key: "summer", label: "🌻 夏", particle: "summer" };
+  if (month >= 9 && month <= 11) return { key: "autumn", label: "🍁 秋", particle: "autumn" };
+  return { key: "winter", label: "❄️ 冬", particle: "snow" };
+}
+
+function getTimeInfo() {
+  let target = timeMode;
+  const now = new Date();
+  const hour = now.getHours();
+  if (target === "auto") {
+    if (hour >= 5 && hour < 10) target = "morning";
+    else if (hour >= 10 && hour < 16) target = "day";
+    else if (hour >= 16 && hour < 19) target = "sunset";
+    else target = "night";
+  }
+  const labels = { morning: "🌅 朝", day: "☀️ 昼", sunset: "🌆 夕", night: "🌌 夜" };
+  const hhmm = `${String(hour).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  return { key: target, label: labels[target], hhmm };
+}
+
+function updateEnvironment() {
+  const timeInfo = getTimeInfo();
+  const season = getCurrentSeason();
+  const activeWeather = manualWeatherModes[manualWeatherIndex] === "auto"
+    ? detectedWeather
+    : manualWeatherModes[manualWeatherIndex];
+
+  document.body.className = `time-${timeInfo.key} season-${season.key} weather-${activeWeather}`;
+
+  const weatherLabels = { clear: "☀️ 晴れ", cloudy: "☁️ 曇り", rain: "🌧 雨", snow: "☃️ 雪" };
+  envBadge.textContent = `${timeInfo.hhmm} ${timeInfo.label} / ${season.label} / ${weatherLabels[activeWeather]}`;
+
+  // パーティクルの決定（雨や雪の天候を優先し、晴れ・曇りなら季節の演出）
+  let particleType = season.particle;
+  if (activeWeather === "rain") particleType = "rain";
+  if (activeWeather === "snow") particleType = "snow";
+
+  renderAmbientParticles(particleType);
+}
+
+function renderAmbientParticles(type) {
+  ambientLayer.innerHTML = "";
+  const count = type === "rain" ? 45 : 22;
+
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement("div");
+    el.className = `particle ${type}`;
+    el.style.left = `${Math.random() * 100}%`;
+    const duration = type === "rain" ? Math.random() * 0.6 + 0.6 : Math.random() * 6 + 6;
+    el.style.animationDuration = `${duration}s`;
+    el.style.animationDelay = `${Math.random() * 5}s`;
+    ambientLayer.appendChild(el);
+  }
+}
+
+// 位置情報からOpen-Meteoで現在地の天気を取得（APIキー不要）
+function fetchLocalWeather() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    try {
+      const { latitude, longitude } = pos.coords;
+      const res = await fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`
+      );
+      const data = await res.json();
+      const code = data.current_weather.weathercode;
+      if (code === 0 || code === 1) detectedWeather = "clear";
+      else if (code <= 3 || code === 45 || code === 48) detectedWeather = "cloudy";
+      else if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95) detectedWeather = "rain";
+      else if ((code >= 71 && code <= 77) || code === 85 || code === 86) detectedWeather = "snow";
+      updateEnvironment();
+    } catch (e) {
+      // 取得失敗時はデフォルトのまま動作
+    }
+  });
+}
 
 // 時間帯テーマ切替ボタン
 document.querySelectorAll(".time-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".time-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
-    applyTimeTheme(btn.dataset.time);
+    timeMode = btn.dataset.time;
+    updateEnvironment();
   });
 });
 
-function applyTimeTheme(mode) {
-  let target = mode;
-  if (mode === "auto") {
-    const hour = new Date().getHours();
-    if (hour >= 5 && hour < 10) target = "morning";
-    else if (hour >= 10 && hour < 16) target = "day";
-    else if (hour >= 16 && hour < 19) target = "sunset";
-    else target = "night";
-  }
-  document.body.className = `time-${target}`;
-}
+// 天候演出テスト切替ボタン
+weatherToggleBtn.addEventListener("click", () => {
+  manualWeatherIndex = (manualWeatherIndex + 1) % manualWeatherModes.length;
+  const labels = { auto: "自動", clear: "晴れ", rain: "雨", snow: "雪" };
+  weatherToggleBtn.textContent = `🌤 天候: ${labels[manualWeatherModes[manualWeatherIndex]]}`;
+  updateEnvironment();
+});
 
-// カテゴリで「夜勤」を選ぶと自動で「日をまたぐ」にチェックを入れる親切設計
+// カテゴリで「夜勤」を選ぶと自動で「日をまたぐ」にチェック
 eventCategorySelect.addEventListener("change", (e) => {
   if (e.target.value === "night") {
     eventOvernightCheck.checked = true;
@@ -83,7 +177,6 @@ modalOverlay.addEventListener("click", (e) => {
   if (e.target === modalOverlay) closeModal();
 });
 
-// サンプルデータ追加（夜勤の日またぎ・カウントダウン等をすぐ体験可能）
 document.getElementById("sampleBtn").addEventListener("click", () => {
   const y = currentDate.getFullYear();
   const m = currentDate.getMonth();
@@ -95,12 +188,11 @@ document.getElementById("sampleBtn").addEventListener("click", () => {
   add(1, { title: "夜勤バイト", category: "night", startTime: "22:00", endTime: "08:00", overnight: true, energy: 3, countdown: false, memo: "仮眠セット持参" });
   add(12, { title: "温泉＆サウナ旅", category: "relax", startTime: "10:00", endTime: "20:00", overnight: false, energy: 5, countdown: true, memo: "タオル忘れない" });
   add(12, { title: "星空ディナー", category: "fun", startTime: "18:30", endTime: "21:00", overnight: false, energy: 5, countdown: false, memo: "予約済み" });
-  add(24, { title: "年末イベント", category: "fun", startTime: "17:00", endTime: "22:00", overnight: false, energy: 5, countdown: true, memo: "楽しみ！" });
+  add(28, { title: "年末イベント", category: "fun", startTime: "17:00", endTime: "22:00", overnight: false, energy: 5, countdown: true, memo: "楽しみ！" });
   saveData();
   renderAll();
 });
 
-// 予定追加フォーム送信
 eventForm.addEventListener("submit", (e) => {
   e.preventDefault();
   if (!selectedDateKey) return;
@@ -148,7 +240,6 @@ function renderCalendar() {
     const weekdayIdx = dateObj.getDay();
     const dayEvents = eventsData[dateKey] || [];
 
-    // 前日の「日をまたぐ夜勤」を検出
     const prevDateObj = new Date(year, month, day - 1);
     const prevDateKey = formatDateKey(prevDateObj.getFullYear(), prevDateObj.getMonth(), prevDateObj.getDate());
     const overnightCarryovers = (eventsData[prevDateKey] || []).filter(ev => ev.overnight);
@@ -157,7 +248,6 @@ function renderCalendar() {
     card.className = "day-card";
     if (dateKey === todayKey) card.classList.add("today");
 
-    // 予定の量＆ワクワク度に応じてマス目の幅（flex-basis / flex-grow）を動的に拡大！
     const totalEnergy = dayEvents.reduce((sum, ev) => sum + ev.energy, 0);
     const weight = dayEvents.length + (totalEnergy / 5) + (overnightCarryovers.length * 0.3);
     if (weight > 0) {
@@ -165,7 +255,6 @@ function renderCalendar() {
       card.style.flex = `${1 + Math.floor(weight)} 1 ${basis}px`;
     }
 
-    // ヘッダー（日付・曜日）
     const header = document.createElement("div");
     header.className = "day-card-header";
     const wdClass = weekdayIdx === 0 ? "sun" : weekdayIdx === 6 ? "sat" : "";
@@ -175,7 +264,6 @@ function renderCalendar() {
     `;
     card.appendChild(header);
 
-    // 前日からの夜勤継続バッジ（2マスをぶち抜かずにコンパクトに表示！）
     overnightCarryovers.forEach(ev => {
       const badge = document.createElement("div");
       badge.className = "carryover-badge";
@@ -183,7 +271,6 @@ function renderCalendar() {
       card.appendChild(badge);
     });
 
-    // その日の予定チップ
     dayEvents.forEach(ev => {
       const cat = CATEGORIES[ev.category];
       const chip = document.createElement("div");
@@ -212,7 +299,6 @@ function renderCalendar() {
   }
 }
 
-// ワークライフバランス ＆ カウントダウン描画
 function renderDashboard() {
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
@@ -261,7 +347,6 @@ function renderDashboard() {
     });
   }
 
-  // カウントダウン（今日以降のカウントダウン対象を表示）
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const upcoming = [];
@@ -291,7 +376,6 @@ function renderDashboard() {
   }
 }
 
-// モーダル操作
 function openModal(dateKey) {
   selectedDateKey = dateKey;
   const [y, m, d] = dateKey.split("-");
