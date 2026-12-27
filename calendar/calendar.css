@@ -8,7 +8,9 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   min-height: 100vh;
   padding: 20px;
-  transition: background 1s ease, color 0.6s ease;
+  transition: background 1.2s ease, color 0.6s ease, filter 1s ease;
+  position: relative;
+  overflow-x: hidden;
 }
 
 /* 時間帯による背景・文字色の変化 */
@@ -41,7 +43,93 @@ body.time-night {
   --sub-text: #94a3b8;
 }
 
+/* 天候が曇り・雨のときは少し落ち着いた空気に補正 */
+body.weather-cloudy {
+  filter: saturate(0.75) brightness(0.95);
+}
+body.weather-rain {
+  filter: saturate(0.65) brightness(0.9);
+}
+
+/* 季節・天候のパーティクル背景レイヤー */
+.ambient-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.particle {
+  position: absolute;
+  top: -10%;
+  animation: fall linear infinite;
+}
+
+/* 雪 */
+.particle.snow {
+  width: 6px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  filter: blur(0.5px);
+}
+
+/* 雨 */
+.particle.rain {
+  width: 1.5px;
+  height: 18px;
+  background: linear-gradient(to bottom, transparent, rgba(147, 197, 253, 0.75));
+  animation-name: rainFall;
+}
+
+/* 桜（春） */
+.particle.sakura {
+  width: 10px;
+  height: 7px;
+  background: #fbcfe8;
+  border-radius: 100% 0 100% 0;
+  opacity: 0.8;
+}
+
+/* 紅葉（秋） */
+.particle.autumn {
+  width: 10px;
+  height: 8px;
+  background: #fb923c;
+  border-radius: 80% 0 80% 0;
+  opacity: 0.8;
+}
+
+/* 夏の光粒・ホタル */
+.particle.summer {
+  width: 5px;
+  height: 5px;
+  background: #fde047;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #fde047;
+  animation-name: floatUp;
+}
+
+@keyframes fall {
+  0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0.9; }
+  100% { transform: translateY(115vh) translateX(40px) rotate(360deg); opacity: 0.2; }
+}
+
+@keyframes rainFall {
+  0% { transform: translateY(0) translateX(0); opacity: 0.85; }
+  100% { transform: translateY(115vh) translateX(-25px); opacity: 0.2; }
+}
+
+@keyframes floatUp {
+  0% { transform: translateY(110vh) translateX(0); opacity: 0; }
+  50% { opacity: 0.85; }
+  100% { transform: translateY(-10vh) translateX(25px); opacity: 0; }
+}
+
 .app {
+  position: relative;
+  z-index: 1;
   max-width: 1120px;
   margin: 0 auto;
 }
@@ -56,9 +144,25 @@ body.time-night {
   margin-bottom: 18px;
 }
 
+.title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 h1 {
   font-size: 1.4rem;
   letter-spacing: 0.08em;
+}
+
+.env-badge {
+  font-size: 0.74rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  backdrop-filter: blur(8px);
 }
 
 .subtitle {
@@ -211,7 +315,7 @@ h1 {
   color: var(--sub-text);
 }
 
-/* 予定の量でマス目の大きさが変わるフレックスグリッド */
+/* 可変サイズカレンダー */
 .calendar-flex {
   display: flex;
   flex-wrap: wrap;
@@ -221,7 +325,6 @@ h1 {
 
 .day-card {
   position: relative;
-  /* 予定の量・ワクワク度に応じて flex-basis と flex-grow をJSから変える */
   flex: 1 1 118px;
   min-height: 108px;
   background: var(--card-bg);
@@ -266,7 +369,6 @@ h1 {
 .day-weekday.sun { color: #f87171; }
 .day-weekday.sat { color: #60a5fa; }
 
-/* 翌朝へ継続して入ってくる夜勤シフトの受け側バッジ（マス目をぶち抜かない！） */
 .carryover-badge {
   font-size: 0.68rem;
   padding: 3px 7px;
@@ -279,7 +381,6 @@ h1 {
   gap: 4px;
 }
 
-/* 通常の予定チップ */
 .event-chip {
   font-size: 0.76rem;
   padding: 5px 8px;
@@ -290,7 +391,6 @@ h1 {
   gap: 2px;
 }
 
-/* 日をまたぐ夜勤予定（右端が翌朝へ伸びるイメージでグラデーション） */
 .event-chip.overnight {
   border-radius: 8px 2px 2px 8px;
   background-image: linear-gradient(90deg, var(--chip-color) 65%, rgba(139, 92, 246, 0.45) 100%) !important;
