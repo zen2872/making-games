@@ -7,16 +7,22 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌌</text></svg>">
   <link rel="stylesheet" href="calendar.css" />
 </head>
-<body class="time-night">
+<body class="time-night season-winter weather-clear">
+  <!-- 季節・天候の自動パーティクル（雪・雨・桜など） -->
+  <div id="ambientLayer" class="ambient-layer"></div>
+
   <div class="app">
     <!-- ヘッダー -->
     <header class="header">
       <div>
-        <h1>AURA SHIFT CALENDAR</h1>
-        <p class="subtitle">予定の量で形が変わり、時間帯で空気が変わるカレンダー</p>
+        <div class="title-row">
+          <h1>AURA SHIFT CALENDAR</h1>
+          <span id="envBadge" class="env-badge">読込中...</span>
+        </div>
+        <p class="subtitle">時刻・季節・天候・予定の量で姿を変えるカレンダー</p>
       </div>
       <div class="controls">
-        <!-- 時間帯テーマ手動プレビュー -->
+        <!-- 手動プレビュー切替 -->
         <div class="time-switcher" title="時間帯テーマのテスト切替">
           <button data-time="auto" class="time-btn active">自動</button>
           <button data-time="morning" class="time-btn">朝</button>
@@ -24,6 +30,7 @@
           <button data-time="sunset" class="time-btn">夕</button>
           <button data-time="night" class="time-btn">夜</button>
         </div>
+        <button id="weatherToggleBtn" class="btn" title="天候演出のテスト切替">🌤 天候: 自動</button>
         <button id="prevMonthBtn" class="btn">◀</button>
         <h2 id="monthLabel">2026年 12月</h2>
         <button id="nextMonthBtn" class="btn">▶</button>
@@ -31,9 +38,8 @@
       </div>
     </header>
 
-    <!-- 上部ダッシュボード（ワークライフバランス ＆ カウントダウン） -->
+    <!-- 上部ダッシュボード -->
     <section class="dashboard">
-      <!-- ワークライフバランス -->
       <div class="panel">
         <div class="panel-header">
           <span>ワークライフバランス</span>
@@ -43,7 +49,6 @@
         <div id="balanceLegend" class="balance-legend"></div>
       </div>
 
-      <!-- カウントダウン -->
       <div class="panel">
         <div class="panel-header">
           <span>⏳ カウントダウン</span>
@@ -55,24 +60,22 @@
       </div>
     </section>
 
-    <!-- 可変サイズ（弾力）カレンダー本体 -->
+    <!-- 可変サイズカレンダー本体 -->
     <main class="calendar-wrapper">
       <div id="calendarFlex" class="calendar-flex"></div>
     </main>
   </div>
 
-  <!-- 予定追加・編集モーダル -->
+  <!-- 予定追加モーダル -->
   <div id="modalOverlay" class="modal-overlay hidden">
     <div class="modal">
       <div class="modal-header">
-        <h3 id="modalDateTitle">2026年12月1日</h3>
+        <h3 id="modalDateTitle">2026年12月28日</h3>
         <button id="closeModalBtn" class="close-btn">✕</button>
       </div>
 
-      <!-- その日の予定リスト -->
       <ul id="eventList" class="event-list"></ul>
 
-      <!-- 新規予定フォーム -->
       <form id="eventForm" class="event-form">
         <input type="text" id="eventTitle" placeholder="予定名（例：夜勤バイト、温泉旅行）" required />
 
@@ -104,7 +107,6 @@
           </div>
         </div>
 
-        <!-- チェックボックスオプション -->
         <div class="checkbox-row">
           <label class="check-label">
             <input type="checkbox" id="eventOvernight" />
