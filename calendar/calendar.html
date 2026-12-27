@@ -3,96 +3,84 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TOPOGRAPH - 地形カレンダー</title>
+  <title>HORIZON</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌌</text></svg>">
   <link rel="stylesheet" href="calendar.css" />
 </head>
 <body class="time-night season-winter weather-clear">
-  <!-- 季節・天候のパーティクル（雪・雨・桜など） -->
+  <!-- オーロラ（プライベート・ワクワクが充実すると強くなる） -->
+  <div id="auroraLayer" class="aurora-layer"></div>
+
+  <!-- 季節・天候パーティクル（雪・雨・桜・紅葉・夏の光） -->
   <div id="ambientLayer" class="ambient-layer"></div>
 
-  <div class="app">
-    <!-- ヘッダー -->
-    <header class="header">
-      <div>
-        <div class="title-row">
-          <h1>TOPOGRAPH</h1>
-          <span id="envBadge" class="env-badge">読込中...</span>
-        </div>
-        <p class="subtitle">予定が山になり、夜勤が光の橋になる地形カレンダー</p>
-      </div>
-      <div class="controls">
-        <div class="time-switcher" title="時間帯テーマ切替">
-          <button data-time="auto" class="time-btn active">自動</button>
-          <button data-time="morning" class="time-btn">朝</button>
-          <button data-time="day" class="time-btn">昼</button>
-          <button data-time="sunset" class="time-btn">夕</button>
-          <button data-time="night" class="time-btn">夜</button>
-        </div>
-        <button id="weatherToggleBtn" class="btn">🌤 天候: 自動</button>
-        <button id="prevMonthBtn" class="btn">◀</button>
-        <h2 id="monthLabel">2026年 12月</h2>
-        <button id="nextMonthBtn" class="btn">▶</button>
-      </div>
-    </header>
+  <!-- 画面全体のフルスクリーン地形キャンバス -->
+  <main class="horizon-viewport">
+    <svg id="topoSvg" class="topo-svg" preserveAspectRatio="none"></svg>
+  </main>
 
-    <!-- 上部ダッシュボード -->
-    <section class="dashboard">
-      <div class="panel">
-        <div class="panel-header">
-          <span>ワークライフバランス</span>
-          <span id="wlbStatus">予定なし</span>
-        </div>
-        <div id="balanceBar" class="balance-bar"></div>
-        <div id="balanceLegend" class="balance-legend"></div>
-      </div>
+  <!-- 左上：最小限の年月ナビゲーション（枠なし） -->
+  <nav class="hud hud-top-left">
+    <button id="prevMonthBtn" class="hud-btn" aria-label="前の月">‹</button>
+    <span id="monthLabel" class="hud-month">2026.12</span>
+    <button id="nextMonthBtn" class="hud-btn" aria-label="次の月">›</button>
+  </nav>
 
-      <div class="panel">
-        <div class="panel-header">
-          <span>⏳ カウントダウン</span>
-          <span id="totalEnergyLabel">ワクワク総標高: 0 m (⚡0)</span>
-        </div>
-        <div id="countdownList" class="countdown-list">
-          <span class="empty-hint">地形の頂点をクリックして予定を追加できます</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- 地形・山脈キャンバス（横スクロール対応） -->
-    <main class="topo-stage">
-      <div class="topo-scroll">
-        <div class="topo-canvas-wrap">
-          <svg id="topoSvg" class="topo-svg" preserveAspectRatio="none"></svg>
-          <!-- ホバー時のプレビューラベル -->
-          <div id="topoTooltip" class="topo-tooltip hidden"></div>
-        </div>
-      </div>
-      <p class="topo-hint">※ 各日付の丸い頂点（または下の日付バー）をクリックすると予定を追加できます</p>
-    </main>
+  <!-- 右上：最小限の環境ステータス（クリックで天候・時間のテスト切替） -->
+  <div class="hud hud-top-right">
+    <span id="balanceGlyph" class="hud-meta" title="ワークライフバランス（空のオーロラに反映）"></span>
+    <button id="envCycleBtn" class="hud-meta hud-btn-text" title="クリックで時間帯・天候プレビュー切替">
+      --:--
+    </button>
   </div>
 
-  <!-- 予定追加・編集モーダル -->
+  <!-- ホバー時だけ空に浮かぶ座標ツールチップ -->
+  <div id="hoverHud" class="hover-hud hidden"></div>
+
+  <!-- 予定入力オーバーレイ（普段は完全に非表示） -->
   <div id="modalOverlay" class="modal-overlay hidden">
     <div class="modal">
       <div class="modal-header">
-        <h3 id="modalDateTitle">2026年12月28日</h3>
+        <span id="modalDateTitle" class="modal-date">2026.12.28</span>
         <button id="closeModalBtn" class="close-btn">✕</button>
       </div>
 
       <ul id="eventList" class="event-list"></ul>
 
       <form id="eventForm" class="event-form">
-        <input type="text" id="eventTitle" placeholder="予定名（例：夜勤バイト、温泉旅行）" required />
+        <input type="text" id="eventTitle" placeholder="予定（例：夜勤、温泉、締切）" required />
 
-        <div class="form-row-inline">
-          <div class="form-col">
-            <label>カテゴリ</label>
-            <select id="eventCategory">
-              <option value="work">💼 仕事・日勤</option>
-              <option value="night">🌙 夜勤・三交代</option>
-              <option value="fun">🎉 遊び・趣味</option>
-              <option value="relax">🌿 リラックス</option>
-              <option value="idea">💡 ひらめき・勉強</option>
-            </select>
+        <div class="form-row">
+          <select id="eventCategory">
+            <option value="work">仕事・日勤</option>
+            <option value="night">夜勤・三交代（日またぎ）</option>
+            <option value="fun">遊び・趣味</option>
+            <option value="relax">リラックス</option>
+            <option value="idea">ひらめき・学び</option>
+          </select>
+          <div class="energy-wrap">
+            <span>高さ <strong id="energyValue">3</strong></span>
+            <input type="range" id="eventEnergy" min="1" max="5" value="3" />
           </div>
-          <div class="
+        </div>
+
+        <div class="form-row">
+          <input type="time" id="eventStartTime" value="09:00" />
+          <input type="time" id="eventEndTime" value="17:00" />
+        </div>
+
+        <div class="toggle-row">
+          <label><input type="checkbox" id="eventOvernight" /> 翌日へ橋を架ける（夜勤）</label>
+          <label><input type="checkbox" id="eventCountdown" /> 光の柱を立てる（あと〇日）</label>
+        </div>
+
+        <textarea id="eventMemo" rows="2" placeholder="メモ"></textarea>
+
+        <button type="submit" class="submit-btn">刻む</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="calendar.js"></script>
+</body>
+</html>
