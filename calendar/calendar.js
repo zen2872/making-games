@@ -76,7 +76,8 @@ function updateEnvironment() {
   const wMap = { clear: "晴", cloudy: "曇", rain: "雨", snow: "雪" };
   const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   envCycleBtn.textContent = preset
-    ? `${season.label}・${wMap[weather]} (${timeKey})` : `${hhmm} / ${season.label}・${wMap[weather]}`;
+    ? `${season.label}・${wMap[weather]} (${timeKey})`
+    : `${hhmm} / ${season.label}・${wMap[weather]}`;
 
   let pType = season.particle;
   if (weather === "rain") pType = "rain";
@@ -86,8 +87,10 @@ function updateEnvironment() {
   const count = pType === "rain" ? 50 : 26;
   for (let i = 0; i < count; i++) {
     const el = document.createElement("div");
-    el.className = `particle ${pType}`; el.style.left = `${Math.random() * 100}%`;
-    el.style.animationDuration = `${pType === "rain" ? Math.random() * 0.5 + 0.55 : Math.random() * 6 + 6}s`; el.style.animationDelay = `${Math.random() * 5}s`;
+    el.className = `particle ${pType}`;
+    el.style.left = `${Math.random() * 100}%`;
+    el.style.animationDuration = `${pType === "rain" ? Math.random() * 0.5 + 0.55 : Math.random() * 6 + 6}s`;
+    el.style.animationDelay = `${Math.random() * 5}s`;
     ambientLayer.appendChild(el);
   }
 }
@@ -138,7 +141,9 @@ eventEnergyInput.addEventListener("input", (e) => {
 });
 
 document.getElementById("closeModalBtn").addEventListener("click", closeModal);
-modalOverlay.addEventListener("click", (e) => { if (e.target === modalOverlay) closeModal(); });
+modalOverlay.addEventListener("click", (e) => {
+  if (e.target === modalOverlay) closeModal();
+});
 
 eventForm.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -153,129 +158,4 @@ eventForm.addEventListener("submit", (e) => {
     endTime: document.getElementById("eventEndTime").value,
     overnight: eventOvernightCheck.checked,
     countdown: document.getElementById("eventCountdown").checked,
-    memo: document.getElementById("eventMemo").value.trim()
-  };
-
-  if (!eventsData[selectedDateKey]) eventsData[selectedDateKey] = [];
-  eventsData[selectedDateKey].push(newEvent);
-  saveData();
-
-  eventForm.reset();
-  energyValueLabel.textContent = "3";
-  renderModalList();
-  renderHorizon();
-});
-
-// --- メイン地形（SVGフルスクリーン）描画 ---
-function renderHorizon() {
-  const W = window.innerWidth;
-  const H = window.innerHeight;
-  topoSvg.setAttribute("viewBox", `0 0 ${W}${H}`);
-  topoSvg.innerHTML = "";
-
-  const year = currentDate.getFullYear();
-  const month = currentDate.getMonth();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const prefix = `${year}-${String(month + 1).padStart(2, "0")}-`;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const todayKey = formatDateKey(today.getFullYear(), today.getMonth(), today.getDate());
-
-  monthLabel.textContent = `${year}.${String(month + 1).padStart(2, "0")}`;
-
-  // ワークライフバランスを計算し、オーロラの濃さに反映
-  let workScore = 0;
-  let lifeScore = 0;
-  Object.entries(eventsData).forEach(([k, list]) => {
-    if (!k.startsWith(prefix)) return;
-    list.forEach(ev => {
-      if (CATEGORIES[ev.category].type === "work") workScore += ev.energy;
-      else lifeScore += ev.energy;
-    });
-  });
-  const totalScore = workScore + lifeScore;
-  if (totalScore === 0) {
-    auroraLayer.style.opacity = "0.22";
-    balanceGlyph.textContent = "";
-  } else {
-    const lifeRatio = lifeScore / totalScore;
-    auroraLayer.style.opacity = String(0.15 + lifeRatio * 0.85);
-    balanceGlyph.textContent = `LIFE ${Math.round(lifeRatio * 100)}\%`; }  // 各日の座標を計算 const padX = Math.max(24, W * 0.03); const stepX = (W - padX * 2) / (daysInMonth - 1); const baseY = H * 0.88; const maxLift = H * 0.48;  const points = []; for (let day = 1; day <= daysInMonth; day++) { const dateKey = formatDateKey(year, month, day); const list = eventsData[dateKey] \vert{}\vert{} []; const energy = list.reduce((sum, ev) => sum + ev.energy, 0); // 予定がない日も自然な地形のうねりを持たせる const naturalUndulation = Math.sin(day * 0.65) * 14 + Math.cos(day * 0.35) * 10; const lift = energy === 0 ? 24 + naturalUndulation : Math.min(60 + energy * (H * 0.055), maxLift);  points.push({ day, dateKey, x: padX + (day - 1) * stepX, y: baseY - lift, energy, list }); }  // 遠景の山（装飾レイヤー） drawRidge(points.map(p => ({ x: p.x, y: p.y - 42 - Math.sin(p.day * 0.5) * 24 })), H, "var(--ridge-far)", null); // 中景の山（装飾レイヤー） drawRidge(points.map(p => ({ x: p.x, y: p.y - 18 + Math.cos(p.day * 0.8) * 18 })), H, "var(--ridge-mid)", null); // 主役の地形（予定がそのまま標高になった山脈） drawRidge(points, H, "var(--ridge-main)", "var(--ridge-line)");  // カウントダウン「光の柱（ビーコン）」を頂上から空へ伸ばす points.forEach(p => { const countdowns = p.list.filter(ev => ev.countdown); if (countdowns.length === 0) return;  const [y, m, d] = p.dateKey.split("-").map(Number); const diffDays = Math.ceil((new Date(y, m - 1, d) - today) / 86400000); if (diffDays < 0) return;  const beamTopY = Math.max(85, p.y - 170); topoSvg.appendChild(createSvgEl("line", { x1: p.x, y1: p.y, x2: p.x, y2: beamTopY, stroke: "#fde047", "stroke-width": 1.8, class: "beacon-beam" }));  const text = createSvgEl("text", { x: p.x, y: beamTopY - 10, "text-anchor": "middle", fill: "#fde047", "font-size": "11", "letter-spacing": "0.1em" }); text.textContent = diffDays === 0 ? "TODAY" : `D-${diffDays}`;
-    topoSvg.appendChild(text);
-  };
-
-  // 夜勤・日またぎ「光のアーチ橋」を翌日の頂上へ架ける
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = points[i];
-    const p1 = points[i + 1];
-    p0.list.filter(ev => ev.overnight).forEach((_, idx) => {
-      const midX = (p0.x + p1.x) / 2;
-      const archY = Math.min(p0.y, p1.y) - (42 + idx * 18);
-      topoSvg.appendChild(createSvgEl("path", {
-        d: `M ${p0.x}${p0.y} Q ${midX}${archY} ${p1.x}${p1.y}`,
-        fill: "none",
-        stroke: "#fde047",
-        "stroke-width": 2.4,
-        "stroke-dasharray": "5 5",
-        class: "night-bridge"
-      }));
-    });
-  }
-
-  // 各日の頂点・日付・クリック領域
-  points.forEach(p => {
-    const isToday = p.dateKey === todayKey;
-    const color = p.list.length > 0 ? CATEGORIES[p.list[0].category].color : "rgba(255,255,255,0.55)";
-
-    // クリックしやすい透明な縦帯
-    const hit = createSvgEl("rect", {
-      x: p.x - stepX / 2, y: 0, width: stepX, height: H,
-      fill: "transparent", class: "peak-hit"
-    });
-    hit.addEventListener("mouseenter", () => {
-      if (p.list.length > 0) {
-        hoverHud.textContent = `${month + 1}/${p.day} — ` + p.list.map(e => `${e.title}${e.overnight ? " 🌙" : ""}`).join(" · ");
-      } else {
-        hoverHud.textContent = `${month + 1}/${p.day}`;
-      }
-      hoverHud.classList.remove("hidden");
-    });
-    hit.addEventListener("mouseleave", () => hoverHud.classList.add("hidden"));
-    hit.addEventListener("click", () => openModal(p.dateKey));
-    topoSvg.appendChild(hit);
-
-    // 頂点の光るドット
-    topoSvg.appendChild(createSvgEl("circle", {
-      cx: p.x, cy: p.y,
-      r: p.list.length > 0 ? Math.min(5 + p.list.length * 1.4, 10) : (isToday ? 5 : 2.5),
-      fill: isToday ? "#38bdf8" : color,
-      class: "peak-dot"
-    }));
-
-    // 山肌に直接浮かぶ日付座標
-    const label = createSvgEl("text", {
-      x: p.x, y: baseY + 28,
-      "text-anchor": "middle",
-      fill: isToday ? "#38bdf8" : "rgba(255,255,255,0.7)",
-      "font-size": isToday ? "13" : "10",
-      "font-weight": isToday ? "bold" : "normal",
-      style: "pointer-events:none;"
-    });
-    label.textContent = p.day;
-    topoSvg.appendChild(label);
-  });
-
-function drawRidge(pts, H, fill, stroke) {
-  let d = `M 0 ${H} L 0 ${pts[0].y} L ${pts[0].x}${pts[0].y}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const midX = (pts[i].x + pts[i + 1].x) / 2;
-    d += ` C ${midX}${pts[i].y}, ${midX}${pts[i + 1].y}, ${pts[i + 1].x}${pts[i + 1].y}`;
-  }
-  d += ` L ${window.innerWidth}${pts[pts.length - 1].y} L ${window.innerWidth}${H} Z`;
-  topoSvg.appendChild(createSvgEl("path", { d, fill }));
-
-  if (stroke) {
-    let lineD = `M ${pts[0].x}${pts[0].y}`;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const midX = (pts[i].x + pts[i + 1].x) / 2;
-      lineD += ` C ${midX}${pts[i].y}, ${midX}${
+    memo:
