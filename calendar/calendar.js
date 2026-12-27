@@ -1,38 +1,25 @@
 const CATEGORIES = {
-  fun:   { label: "遊び・趣味", color: "#ec4899" },
-  work:  { label: "仕事・挑戦", color: "#38bdf8" },
-  relax: { label: "リラックス", color: "#10b981" },
-  idea:  { label: "ひらめき",   color: "#f59e0b" }
+  work:  { label: "仕事・日勤",     color: "#3b82f6", type: "work" },
+  night: { label: "夜勤・三交代",   color: "#8b5cf6", type: "work" },
+  fun:   { label: "遊び・趣味",     color: "#ec4899", type: "life" },
+  relax: { label: "リラックス",     color: "#10b981", type: "life" },
+  idea:  { label: "ひらめき・勉強", color: "#f59e0b", type: "life" }
 };
 
-// 予定の総エネルギー量に応じた進化段階
-const EVOLUTION_STAGES = [
-  { min: 0,  class: "stage-1", name: "Lv.1 静寂の星雲",     stars: 15,  speed: 0.0010, sunSize: 80  },
-  { min: 10, class: "stage-2", name: "Lv.2 芽吹く惑星系",   stars: 40,  speed: 0.0016, sunSize: 92  },
-  { min: 25, class: "stage-3", name: "Lv.3 活気ある銀河",   stars: 80,  speed: 0.0024, sunSize: 104 },
-  { min: 45, class: "stage-4", name: "Lv.4 超新星・極彩色", stars: 140, speed: 0.0035, sunSize: 116 }
-];
+const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 
 let currentDate = new Date();
 let selectedDateKey = null;
-let eventsData = JSON.parse(localStorage.getItem("orbit_events") || "{}");
-let orbitAngleOffset = 0;
-let currentSpeed = 0.0010;
-let currentStageIndex = 0;
+let eventsData = JSON.parse(localStorage.getItem("aura_shift_events") || "{}");
 
-// DOM要素
-const starfield = document.getElementById("starfield");
-const cosmosBadge = document.getElementById("cosmosBadge");
-const sunCore = document.getElementById("sunCore");
-const constellationSvg = document.getElementById("constellationSvg");
-const orbitNodesContainer = document.getElementById("orbitNodes");
+// DOM
+const calendarFlex = document.getElementById("calendarFlex");
 const monthLabel = document.getElementById("monthLabel");
-const sunMonthText = document.getElementById("sunMonthText");
-const sunCountText = document.getElementById("sunCountText");
 const balanceBar = document.getElementById("balanceBar");
 const balanceLegend = document.getElementById("balanceLegend");
+const wlbStatus = document.getElementById("wlbStatus");
 const totalEnergyLabel = document.getElementById("totalEnergyLabel");
-const hoverTooltip = document.getElementById("hoverTooltip");
+const countdownList = document.getElementById("countdownList");
 
 const modalOverlay = document.getElementById("modalOverlay");
 const modalDateTitle = document.getElementById("modalDateTitle");
@@ -40,12 +27,47 @@ const eventList = document.getElementById("eventList");
 const eventForm = document.getElementById("eventForm");
 const eventEnergyInput = document.getElementById("eventEnergy");
 const energyValueLabel = document.getElementById("energyValue");
+const eventCategorySelect = document.getElementById("eventCategory");
+const eventOvernightCheck = document.getElementById("eventOvernight");
 
-// 初期描画＆アニメーション開始
+// 初期設定
+applyTimeTheme("auto");
 renderAll();
-animateOrbit();
 
-// --- イベント設定 ---
+// 時間帯テーマ切替ボタン
+document.querySelectorAll(".time-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".time-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    applyTimeTheme(btn.dataset.time);
+  });
+});
+
+function applyTimeTheme(mode) {
+  let target = mode;
+  if (mode === "auto") {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 10) target = "morning";
+    else if (hour >= 10 && hour < 16) target = "day";
+    else if (hour >= 16 && hour < 19) target = "sunset";
+    else target = "night";
+  }
+  document.body.className = `time-${target}`;
+}
+
+// カテゴリで「夜勤」を選ぶと自動で「日をまたぐ」にチェックを入れる親切設計
+eventCategorySelect.addEventListener("change", (e) => {
+  if (e.target.value === "night") {
+    eventOvernightCheck.checked = true;
+    document.getElementById("eventStartTime").value = "22:00";
+    document.getElementById("eventEndTime").value = "08:00";
+  }
+});
+
+eventEnergyInput.addEventListener("input", (e) => {
+  energyValueLabel.textContent = e.target.value;
+});
+
 document.getElementById("prevMonthBtn").addEventListener("click", () => {
   currentDate.setMonth(currentDate.getMonth() - 1);
   renderAll();
@@ -61,288 +83,215 @@ modalOverlay.addEventListener("click", (e) => {
   if (e.target === modalOverlay) closeModal();
 });
 
-eventEnergyInput.addEventListener("input", (e) => {
-  energyValueLabel.textContent = e.target.value;
+// サンプルデータ追加（夜勤の日またぎ・カウントダウン等をすぐ体験可能）
+document.getElementById("sampleBtn").addEventListener("click", () => {
+  const y = currentDate.getFullYear();
+  const m = currentDate.getMonth();
+  const add = (day, obj) => {
+    const key = formatDateKey(y, m, day);
+    if (!eventsData[key]) eventsData[key] = [];
+    eventsData[key].push({ id: Date.now() + Math.random(), ...obj });
+  };
+  add(1, { title: "夜勤バイト", category: "night", startTime: "22:00", endTime: "08:00", overnight: true, energy: 3, countdown: false, memo: "仮眠セット持参" });
+  add(12, { title: "温泉＆サウナ旅", category: "relax", startTime: "10:00", endTime: "20:00", overnight: false, energy: 5, countdown: true, memo: "タオル忘れない" });
+  add(12, { title: "星空ディナー", category: "fun", startTime: "18:30", endTime: "21:00", overnight: false, energy: 5, countdown: false, memo: "予約済み" });
+  add(24, { title: "年末イベント", category: "fun", startTime: "17:00", endTime: "22:00", overnight: false, energy: 5, countdown: true, memo: "楽しみ！" });
+  saveData();
+  renderAll();
 });
 
+// 予定追加フォーム送信
 eventForm.addEventListener("submit", (e) => {
   e.preventDefault();
   if (!selectedDateKey) return;
 
-  const title = document.getElementById("eventTitle").value.trim();
-  const category = document.getElementById("eventCategory").value;
-  const energy = Number(eventEnergyInput.value);
+  const newEvent = {
+    id: Date.now(),
+    title: document.getElementById("eventTitle").value.trim(),
+    category: eventCategorySelect.value,
+    energy: Number(eventEnergyInput.value),
+    startTime: document.getElementById("eventStartTime").value,
+    endTime: document.getElementById("eventEndTime").value,
+    overnight: eventOvernightCheck.checked,
+    countdown: document.getElementById("eventCountdown").checked,
+    memo: document.getElementById("eventMemo").value.trim()
+  };
 
   if (!eventsData[selectedDateKey]) eventsData[selectedDateKey] = [];
-  eventsData[selectedDateKey].push({ id: Date.now(), title, category, energy });
+  eventsData[selectedDateKey].push(newEvent);
 
   saveData();
-  document.getElementById("eventTitle").value = "";
+  eventForm.reset();
+  energyValueLabel.textContent = "3";
   renderModalList();
   renderAll();
 });
 
-document.getElementById("randomBtn").addEventListener("click", () => {
-  const year = currentDate.getFullYear();
-  const month = currentDate.getMonth();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const randomDay = Math.floor(Math.random() * daysInMonth) + 1;
-  const dateKey = formatDateKey(year, month, randomDay);
-
-  const samples = [
-    { title: "星空キャンプ", category: "fun", energy: 5 },
-    { title: "新プロジェクト始動", category: "work", energy: 4 },
-    { title: "温泉でリフレッシュ", category: "relax", energy: 4 },
-    { title: "UIデザイン構想", category: "idea", energy: 3 }
-  ];
-  const sample = samples[Math.floor(Math.random() * samples.length)];
-
-  if (!eventsData[dateKey]) eventsData[dateKey] = [];
-  eventsData[dateKey].push({ id: Date.now(), ...sample });
-
-  saveData();
-  renderAll();
-});
-
-// --- メイン描画 ---
+// 全体描画
 function renderAll() {
-  const totalEnergy = calculateMonthEnergy();
-  updateCosmosEvolution(totalEnergy);
-  renderOrbitNodes();
-  renderBalance(totalEnergy);
+  renderCalendar();
+  renderDashboard();
 }
 
-// 今月の総エネルギー量を計算
-function calculateMonthEnergy() {
-  const year = currentDate.getFullYear();
-  const month = currentDate.getMonth();
-  const prefix = `${year}-${String(month + 1).padStart(2, "0")}-`;
-
-  let total = 0;
-  Object.entries(eventsData).forEach(([dateKey, list]) => {
-    if (dateKey.startsWith(prefix)) {
-      list.forEach(ev => { total += ev.energy; });
-    }
-  });
-  return total;
-}
-
-// 予定の量に応じて宇宙の進化段階を切り替える
-function updateCosmosEvolution(totalEnergy) {
-  let stageIdx = 0;
-  for (let i = EVOLUTION_STAGES.length - 1; i >= 0; i--) {
-    if (totalEnergy >= EVOLUTION_STAGES[i].min) {
-      stageIdx = i;
-      break;
-    }
-  }
-
-  const stage = EVOLUTION_STAGES[stageIdx];
-  document.body.className = stage.class;
-  cosmosBadge.textContent = stage.name;
-  currentSpeed = stage.speed;
-  currentStageIndex = stageIdx;
-
-  // 太陽のサイズを成長させる
-  sunCore.style.width = `${stage.sunSize}px`;
-  sunCore.style.height = `${stage.sunSize}px`;
-
-  // 背景の星屑数を調整
-  renderStarfield(stage.stars);
-}
-
-function renderStarfield(targetCount) {
-  const currentStars = starfield.children.length;
-  if (currentStars === targetCount) return;
-
-  starfield.innerHTML = "";
-  for (let i = 0; i < targetCount; i++) {
-    const star = document.createElement("div");
-    star.className = "star";
-    const size = Math.random() * 2.5 + 1;
-    star.style.width = `${size}px`;
-    star.style.height = `${size}px`;
-    star.style.left = `${Math.random() * 100}%`;
-    star.style.top = `${Math.random() * 100}%`;
-    star.style.setProperty("--dur", `${Math.random() * 3 + 1.5}s`);
-    starfield.appendChild(star);
-  }
-}
-
-function renderOrbitNodes() {
-  orbitNodesContainer.innerHTML = "";
+function renderCalendar() {
+  calendarFlex.innerHTML = "";
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const todayKey = formatDateKey(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
 
   monthLabel.textContent = `${year}年 ${month + 1}月`;
-  sunMonthText.textContent = `${month + 1}月`;
-
-  let activePlanets = 0;
-  const ringRadii = [17, 27, 37, 47];
 
   for (let day = 1; day <= daysInMonth; day++) {
+    const dateObj = new Date(year, month, day);
     const dateKey = formatDateKey(year, month, day);
+    const weekdayIdx = dateObj.getDay();
     const dayEvents = eventsData[dateKey] || [];
 
-    const ringIndex = Math.min(Math.floor((day - 1) / 8), 3);
-    const radius = ringRadii[ringIndex];
-    const slotInRing = (day - 1) % 8;
-    const baseAngle = (slotInRing / 8) * Math.PI * 2 - Math.PI / 2;
+    // 前日の「日をまたぐ夜勤」を検出
+    const prevDateObj = new Date(year, month, day - 1);
+    const prevDateKey = formatDateKey(prevDateObj.getFullYear(), prevDateObj.getMonth(), prevDateObj.getDate());
+    const overnightCarryovers = (eventsData[prevDateKey] || []).filter(ev => ev.overnight);
 
-    const node = document.createElement("div");
-    node.className = "day-node";
-    node.textContent = day;
-    node.dataset.radius = radius;
-    node.dataset.baseAngle = baseAngle;
-    node.dataset.ringIndex = ringIndex;
+    const card = document.createElement("div");
+    card.className = "day-card";
+    if (dateKey === todayKey) card.classList.add("today");
 
-    if (dayEvents.length > 0) {
-      activePlanets++;
-      node.classList.add("has-planet");
-      const totalEnergy = dayEvents.reduce((sum, ev) => sum + ev.energy, 0);
-      const size = Math.min(34 + totalEnergy * 4, 58);
-      const colors = dayEvents.map(ev => CATEGORIES[ev.category].color);
-
-      // 星座線用にメインカテゴリを記憶
-      node.dataset.mainCategory = dayEvents[0].category;
-      node.dataset.mainColor = colors[0];
-
-      node.style.width = `${size}px`;
-      node.style.height = `${size}px`;
-      node.style.background = colors.length === 1
-        ? colors[0]
-        : `linear-gradient(135deg, ${colors.join(", ")})`;
-      node.style.boxShadow = `0 0 ${12 + totalEnergy * 3}px ${colors[0]}`;
+    // 予定の量＆ワクワク度に応じてマス目の幅（flex-basis / flex-grow）を動的に拡大！
+    const totalEnergy = dayEvents.reduce((sum, ev) => sum + ev.energy, 0);
+    const weight = dayEvents.length + (totalEnergy / 5) + (overnightCarryovers.length * 0.3);
+    if (weight > 0) {
+      const basis = Math.min(130 + weight * 38, 290);
+      card.style.flex = `${1 + Math.floor(weight)} 1 ${basis}px`;
     }
 
-    node.addEventListener("mouseenter", () => {
-      if (dayEvents.length > 0) {
-        const titles = dayEvents.map(e => `${e.title} (${"⚡".repeat(e.energy)})`).join(" / ");
-        hoverTooltip.textContent = `${month + 1}月${day}日: ${titles}`;
-      } else {
-        hoverTooltip.textContent = `${month + 1}月${day}日: クリックして惑星を配置`;
-      }
-      hoverTooltip.classList.remove("hidden");
+    // ヘッダー（日付・曜日）
+    const header = document.createElement("div");
+    header.className = "day-card-header";
+    const wdClass = weekdayIdx === 0 ? "sun" : weekdayIdx === 6 ? "sat" : "";
+    header.innerHTML = `
+      <span class="day-num">${day}</span>
+      <span class="day-weekday ${wdClass}">${WEEKDAYS[weekdayIdx]}</span>
+    `;
+    card.appendChild(header);
+
+    // 前日からの夜勤継続バッジ（2マスをぶち抜かずにコンパクトに表示！）
+    overnightCarryovers.forEach(ev => {
+      const badge = document.createElement("div");
+      badge.className = "carryover-badge";
+      badge.innerHTML = `<span>🌅 〜${ev.endTime}</span><span>${ev.title}</span>`;
+      card.appendChild(badge);
     });
 
-    node.addEventListener("mouseleave", () => {
-      hoverTooltip.classList.add("hidden");
+    // その日の予定チップ
+    dayEvents.forEach(ev => {
+      const cat = CATEGORIES[ev.category];
+      const chip = document.createElement("div");
+      chip.className = "event-chip";
+      if (ev.overnight) chip.classList.add("overnight");
+      chip.style.backgroundColor = cat.color;
+      chip.style.setProperty("--chip-color", cat.color);
+
+      const timeStr = ev.overnight
+        ? `🌙 ${ev.startTime} → 翌${ev.endTime}`
+        : `${ev.startTime}〜${ev.endTime}`;
+
+      chip.innerHTML = `
+        <div class="event-chip-top">
+          <span>${ev.title}</span>
+          <span>${"⚡".repeat(ev.energy)}</span>
+        </div>
+        <div class="event-chip-meta">${timeStr}</div>
+        ${ev.memo ? `<div class="event-chip-memo">📝 ${ev.memo}</div>` : ""}
+      `;
+      card.appendChild(chip);
     });
 
-    node.addEventListener("click", () => openModal(dateKey));
-    orbitNodesContainer.appendChild(node);
-  }
-
-  sunCountText.textContent = `${activePlanets} 惑星`;
-  updateNodePositions();
-}
-
-// 軌道座標と「星座ライン」のリアルタイム更新
-function updateNodePositions() {
-  const nodes = document.querySelectorAll(".day-node");
-  const planetsByCategory = { fun: [], work: [], relax: [], idea: [] };
-
-  nodes.forEach(node => {
-    const r = Number(node.dataset.radius);
-    const baseAngle = Number(node.dataset.baseAngle);
-    const ringIndex = Number(node.dataset.ringIndex);
-    const speedFactor = 1 / (ringIndex + 1);
-    const angle = baseAngle + orbitAngleOffset * speedFactor;
-
-    const x = 50 + r * Math.cos(angle);
-    const y = 50 + r * Math.sin(angle);
-
-    node.style.left = `${x}%`;
-    node.style.top = `${y}%`;
-
-    // 惑星があるノードの座標を記録
-    if (node.dataset.mainCategory) {
-      planetsByCategory[node.dataset.mainCategory].push({
-        x, y, color: node.dataset.mainColor
-      });
-    }
-  });
-
-  // Lv.2以上になったら同じカテゴリの惑星同士を光の線で結ぶ（星座化）
-  constellationSvg.innerHTML = "";
-  if (currentStageIndex >= 1) {
-    Object.values(planetsByCategory).forEach(list => {
-      for (let i = 0; i < list.length - 1; i++) {
-        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        line.setAttribute("x1", list[i].x);
-        line.setAttribute("y1", list[i].y);
-        line.setAttribute("x2", list[i + 1].x);
-        line.setAttribute("y2", list[i + 1].y);
-        line.setAttribute("stroke", list[i].color);
-        line.setAttribute("stroke-width", currentStageIndex >= 3 ? "0.45" : "0.25");
-        line.setAttribute("stroke-opacity", currentStageIndex >= 2 ? "0.65" : "0.35");
-        constellationSvg.appendChild(line);
-      }
-    });
+    card.addEventListener("click", () => openModal(dateKey));
+    calendarFlex.appendChild(card);
   }
 }
 
-function animateOrbit() {
-  orbitAngleOffset += currentSpeed;
-  updateNodePositions();
-  requestAnimationFrame(animateOrbit);
-}
-
-// --- オーラバランスバー描画 ---
-function renderBalance(totalEnergy) {
+// ワークライフバランス ＆ カウントダウン描画
+function renderDashboard() {
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
   const prefix = `${year}-${String(month + 1).padStart(2, "0")}-`;
 
-  const counts = { fun: 0, work: 0, relax: 0, idea: 0 };
+  const counts = { work: 0, night: 0, fun: 0, relax: 0, idea: 0 };
+  let totalEnergy = 0;
+  let workScore = 0;
+  let lifeScore = 0;
 
   Object.entries(eventsData).forEach(([dateKey, list]) => {
     if (dateKey.startsWith(prefix)) {
       list.forEach(ev => {
         counts[ev.category] += ev.energy;
+        totalEnergy += ev.energy;
+        if (CATEGORIES[ev.category].type === "work") workScore += ev.energy;
+        else lifeScore += ev.energy;
       });
     }
   });
 
-  // 次の進化までの必要エネルギー表示
-  const nextStage = EVOLUTION_STAGES[currentStageIndex + 1];
-  if (nextStage) {
-    const remain = nextStage.min - totalEnergy;
-    totalEnergyLabel.textContent = `引力エネルギー: ${totalEnergy} ⚡（次の進化まであと ${remain} ⚡）`;
-  } else {
-    totalEnergyLabel.textContent = `引力エネルギー: ${totalEnergy} ⚡（MAX進化達成 ✨）`;
-  }
-
+  totalEnergyLabel.textContent = `ワクワク総量: ${totalEnergy} ⚡`;
   balanceBar.innerHTML = "";
   balanceLegend.innerHTML = "";
 
   if (totalEnergy === 0) {
-    balanceLegend.innerHTML = `<span>「🪐 惑星を誕生させる」を押すか日付をクリックして、宇宙を進化させましょう！</span>`;
-    return;
+    wlbStatus.textContent = "予定なし";
+    balanceLegend.innerHTML = `<span class="empty-hint">「✨ サンプル追加」か日付クリックで予定を入れてみてください</span>`;
+  } else {
+    const lifePct = Math.round((lifeScore / totalEnergy) * 100);
+    wlbStatus.textContent = lifePct >= 50 ? `プライベート充実 (${lifePct}%)` : `仕事・シフト重視 (仕事 ${100 - lifePct}%)`;
+
+    Object.entries(CATEGORIES).forEach(([key, info]) => {
+      const pct = Math.round((counts[key] / totalEnergy) * 100);
+      if (pct > 0) {
+        const seg = document.createElement("div");
+        seg.className = "balance-segment";
+        seg.style.width = `${pct}%`;
+        seg.style.backgroundColor = info.color;
+        balanceBar.appendChild(seg);
+      }
+      const item = document.createElement("div");
+      item.className = "legend-item";
+      item.innerHTML = `<span class="legend-dot" style="background:${info.color}"></span><span>${info.label} ${pct}%</span>`;
+      balanceLegend.appendChild(item);
+    });
   }
 
-  Object.entries(CATEGORIES).forEach(([key, info]) => {
-    const percent = Math.round((counts[key] / totalEnergy) * 100);
-    if (percent > 0) {
-      const seg = document.createElement("div");
-      seg.className = "balance-segment";
-      seg.style.width = `${percent}%`;
-      seg.style.backgroundColor = info.color;
-      balanceBar.appendChild(seg);
-    }
+  // カウントダウン（今日以降のカウントダウン対象を表示）
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const upcoming = [];
 
-    const item = document.createElement("div");
-    item.className = "legend-item";
-    item.innerHTML = `
-      <span class="legend-dot" style="background:${info.color}"></span>
-      <span>${info.label}: ${percent}%</span>
-    `;
-    balanceLegend.appendChild(item);
+  Object.entries(eventsData).forEach(([dateKey, list]) => {
+    const [y, m, d] = dateKey.split("-").map(Number);
+    const target = new Date(y, m - 1, d);
+    const diffDays = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+    list.forEach(ev => {
+      if (ev.countdown && diffDays >= 0) {
+        upcoming.push({ title: ev.title, diffDays, color: CATEGORIES[ev.category].color });
+      }
+    });
   });
+
+  upcoming.sort((a, b) => a.diffDays - b.diffDays);
+  countdownList.innerHTML = "";
+  if (upcoming.length === 0) {
+    countdownList.innerHTML = `<span class="empty-hint">予定追加時に「カウントダウンに表示」を選ぶと並びます</span>`;
+  } else {
+    upcoming.slice(0, 5).forEach(item => {
+      const chip = document.createElement("div");
+      chip.className = "countdown-chip";
+      chip.innerHTML = `<span>${item.title}</span><strong>${item.diffDays === 0 ? "今日！" : `あと ${item.diffDays}日`}</strong>`;
+      countdownList.appendChild(chip);
+    });
+  }
 }
 
-// --- モーダル制御 ---
+// モーダル操作
 function openModal(dateKey) {
   selectedDateKey = dateKey;
   const [y, m, d] = dateKey.split("-");
@@ -359,19 +308,21 @@ function closeModal() {
 function renderModalList() {
   eventList.innerHTML = "";
   const list = eventsData[selectedDateKey] || [];
-
   if (list.length === 0) {
-    eventList.innerHTML = `<li style="color:#64748b; font-size:0.85rem;">この日の惑星はまだありません</li>`;
+    eventList.innerHTML = `<li style="color:#64748b; font-size:0.82rem;">予定はまだありません</li>`;
     return;
   }
-
   list.forEach(ev => {
     const li = document.createElement("li");
     li.className = "event-item";
     li.style.borderLeft = `4px solid ${CATEGORIES[ev.category].color}`;
     li.innerHTML = `
-      <span>${ev.title} <small style="color:#94a3b8;">(${"⚡".repeat(ev.energy)})</small></span>
-      <button class="delete-btn" data-id="${ev.id}">削除</button>
+      <div>
+        <strong>${ev.title}</strong> (${"⚡".repeat(ev.energy)})
+        <div style="font-size:0.74rem; color:#94a3b8;">${ev.overnight ? `🌙 ${ev.startTime} → 翌${ev.endTime}` : `${ev.startTime}〜${ev.endTime}`}</div>
+        ${ev.memo ? `<div style="font-size:0.74rem; color:#cbd5e1;">📝 ${ev.memo}</div>` : ""}
+      </div>
+      <button class="delete-btn">削除</button>
     `;
     li.querySelector(".delete-btn").addEventListener("click", () => {
       eventsData[selectedDateKey] = eventsData[selectedDateKey].filter(item => item.id !== ev.id);
@@ -384,10 +335,10 @@ function renderModalList() {
   });
 }
 
-function formatDateKey(year, month, day) {
-  return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+function formatDateKey(y, m, d) {
+  return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
 function saveData() {
-  localStorage.setItem("orbit_events", JSON.stringify(eventsData));
+  localStorage.setItem("aura_shift_events", JSON.stringify(eventsData));
 }
