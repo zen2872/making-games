@@ -5,8 +5,6 @@ import {
     signInWithEmailAndPassword,
     GoogleAuthProvider,
     signInWithPopup,
-    signInWithRedirect,
-    getRedirectResult,
     signOut,
     onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -14,12 +12,10 @@ import {
     getFirestore,
     doc,
     setDoc,
-    getDoc,
     onSnapshot
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 // === クラウド同期設定 ===
-// ※ご自身の環境で動かす場合は下の firebaseConfig を設定してください
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'study-timer-default';
 const firebaseConfig = typeof __firebase_config !== 'undefined'
     ? JSON.parse(__firebase_config)
@@ -50,7 +46,6 @@ try {
     console.error('Firebaseの初期化に失敗:', e);
 }
 
-// ユーザー名を内部用のメールアドレス形式に変換（すでにメールアドレスの場合はそのまま使う）
 function usernameToEmail(input) {
     const clean = input.trim().toLowerCase();
     if (clean.includes('@') && clean.includes('.')) {
@@ -91,7 +86,6 @@ const currentClockEl = document.getElementById('currentClock');
 const timerCard = document.getElementById('timerCard');
 const timerDisplay = document.getElementById('timerDisplay');
 const timerMsDisplay = document.getElementById('timerMsDisplay');
-const statusBadge = document.getElementById('statusBadge');
 const statusDot = document.getElementById('statusDot');
 const statusText = document.getElementById('statusText');
 const startPauseBtn = document.getElementById('startPauseBtn');
@@ -185,14 +179,14 @@ let history = [];
 let elapsedMs = 0;
 let isRunning = false;
 let lastStartTime = null;
-let goalMinutes = 180; // デフォルト3時間
+let goalMinutes = 180;
 let soundEnabled = true;
 let lastChimeHour = 0;
 let todos = [];
 let rafId = null;
 let toastTimer = null;
-let wakeLock = null; // 画面スリープ防止用
-let hideStudyTime = false; // 累計・今日の勉強時間を隠すフラグ
+let wakeLock = null;
+let hideStudyTime = false;
 
 // === ユーティリティ ===
 function getTodayKey() {
@@ -241,7 +235,6 @@ function applyTheme(theme) {
     updateTimerUI();
 }
 
-// === 1.5. ダイナミック背景の更新（最初は真っ白→時間経過で透明感のある色へ） ===
 function updateDynamicBackground(todayMs) {
     if (htmlEl.getAttribute('data-theme') !== 'dynamic') {
         document.body.style.background = '';
@@ -264,7 +257,7 @@ function updateDynamicBackground(todayMs) {
         `linear-gradient(135deg, hsla(${hue1}, 85%, 80%, ${alpha}) 0%, hsla(${hue2}, 80%, 82%, ${alpha}) 50%, hsla(${hue3}, 80%, 84%, ${alpha}) 100%), #ffffff`;
 }
 
-// === 1.6. 高クオリティ季節・自然・風景キャンバスアニメーション ===
+// === 1.6. 季節・自然・風景キャンバスアニメーション ===
 const bgCanvas = document.getElementById('bgCanvas');
 const bgCtx = bgCanvas ? bgCanvas.getContext('2d') : null;
 let bgAnimId = null;
@@ -285,11 +278,9 @@ function initBgParticles(theme) {
     const h = bgCanvas ? bgCanvas.height : window.innerHeight;
     bgParticles = [];
 
-    // 桜（アニメ風の舞い散る花びら）
     if (theme === 'sakura') {
-        const count = 48;
-        for (let i = 0; i < count; i++) {
-            const depth = Math.random(); // 0=奥（小さく薄い）〜 1=手前（大きくボケ味）
+        for (let i = 0; i < 48; i++) {
+            const depth = Math.random();
             bgParticles.push({
                 kind: 'sakura',
                 x: Math.random() * w,
@@ -298,7 +289,6 @@ function initBgParticles(theme) {
                 speedY: 0.7 + depth * 1.1,
                 speedX: -0.6 - depth * 0.9,
                 swayAmp: 0.8 + Math.random() * 1.2,
-                swayFreq: 0.015 + Math.random() * 0.02,
                 angle: Math.random() * Math.PI * 2,
                 spin: (Math.random() - 0.5) * 0.04,
                 tilt: Math.random() * Math.PI,
@@ -311,16 +301,14 @@ function initBgParticles(theme) {
         return;
     }
 
-    // 紅葉（アニメ風の舞い散るもみじ＆いちょう）
     if (theme === 'autumn') {
-        const count = 42;
         const leafColors = [
-            ['#ef4444', '#b91c1c'], // 深紅のもみじ
-            ['#f97316', '#c2410c'], // 橙のもみじ
-            ['#fbbf24', '#d97706'], // 黄金のいちょう
-            ['#facc15', '#ca8a04']  // 明るい黄のいちょう
+            ['#ef4444', '#b91c1c'],
+            ['#f97316', '#c2410c'],
+            ['#fbbf24', '#d97706'],
+            ['#facc15', '#ca8a04']
         ];
-        for (let i = 0; i < count; i++) {
+        for (let i = 0; i < 42; i++) {
             const depth = Math.random();
             const isGinkgo = Math.random() > 0.5;
             const pal = isGinkgo
@@ -337,7 +325,6 @@ function initBgParticles(theme) {
                 speedY: 0.65 + depth * 1.0,
                 speedX: -0.4 - depth * 0.8,
                 swayAmp: 1.0 + Math.random() * 1.5,
-                swayFreq: 0.012 + Math.random() * 0.018,
                 angle: Math.random() * Math.PI * 2,
                 spin: (Math.random() - 0.5) * 0.035,
                 tilt: Math.random() * Math.PI,
@@ -350,7 +337,6 @@ function initBgParticles(theme) {
         return;
     }
 
-    // 高級感のある柔らかな光の球体（オーブ）と繊細なダスト粒子を共通で生成
     const configs = {
         snow:     { count: 55, orbs: 4, dir: 1,  speed: 0.35, color: '226, 232, 240' },
         beach:    { count: 40, orbs: 5, dir: -1, speed: 0.25, color: '186, 230, 253' },
@@ -359,7 +345,6 @@ function initBgParticles(theme) {
     };
     const cfg = configs[theme] || configs.snow;
 
-    // 大きくぼかした光のオーブ（背景の奥行きと高級感を作る）
     for (let i = 0; i < cfg.orbs; i++) {
         bgParticles.push({
             kind: 'orb',
@@ -372,7 +357,6 @@ function initBgParticles(theme) {
         });
     }
 
-    // 空気中を舞う繊細な光の粒子（ボケ味のあるダスト）
     for (let i = 0; i < cfg.count; i++) {
         const depth = Math.random();
         bgParticles.push({
@@ -396,16 +380,14 @@ function renderBgFrame() {
     const h = bgCanvas.height;
     bgTime += 0.008;
 
-    // 桜：アニメ風の春空・光芒・舞い散る桜の花びら
     if (bgTheme === 'sakura') {
         const sky = bgCtx.createLinearGradient(0, 0, w, h);
-        sky.addColorStop(0, '#2b1830');   // 深い春宵の紫
-        sky.addColorStop(0.45, '#59294c'); // 柔らかな桜霞
+        sky.addColorStop(0, '#2b1830');
+        sky.addColorStop(0.45, '#59294c');
         sky.addColorStop(1, '#1e1021');
         bgCtx.fillStyle = sky;
         bgCtx.fillRect(0, 0, w, h);
 
-        // 右上から差し込む柔らかい春光の光芒
         const sun = bgCtx.createRadialGradient(w * 0.82, h * 0.12, 10, w * 0.82, h * 0.12, Math.max(w, h) * 0.65);
         sun.addColorStop(0, 'rgba(255, 228, 240, 0.32)');
         sun.addColorStop(0.35, 'rgba(244, 114, 182, 0.16)');
@@ -413,7 +395,6 @@ function renderBgFrame() {
         bgCtx.fillStyle = sun;
         bgCtx.fillRect(0, 0, w, h);
 
-        // 桜の花びら描画
         bgParticles.forEach(p => {
             p.y += p.speedY;
             p.x += p.speedX + Math.sin(bgTime * 2 + p.phase) * p.swayAmp;
@@ -433,15 +414,12 @@ function renderBgFrame() {
                 bgCtx.shadowColor = 'rgba(251, 207, 232, 0.8)';
                 bgCtx.shadowBlur = 10;
             }
-
-            const g = bgCtx.createLinearGradient(0, -p.size, 0, p.size);
+            const s = p.size;
+            const g = bgCtx.createLinearGradient(0, -s, 0, s);
             g.addColorStop(0, '#fff1f2');
             g.addColorStop(0.55, '#fbcfe8');
             g.addColorStop(1, '#f472b6');
             bgCtx.fillStyle = g;
-
-            // 切り込みのある桜の花びらの形
-            const s = p.size;
             bgCtx.beginPath();
             bgCtx.moveTo(0, s * 0.8);
             bgCtx.bezierCurveTo(-s * 0.9, s * 0.2, -s * 0.75, -s * 0.8, -s * 0.18, -s * 0.85);
@@ -457,16 +435,14 @@ function renderBgFrame() {
         return;
     }
 
-    // 紅葉：アニメ風の茜色夕空・逆光・舞い散るもみじといちょう
     if (bgTheme === 'autumn') {
         const sky = bgCtx.createLinearGradient(0, 0, w, h);
-        sky.addColorStop(0, '#2a1015');   // 夕暮れの上空
-        sky.addColorStop(0.5, '#6b2313'); // 燃えるような茜色
+        sky.addColorStop(0, '#2a1015');
+        sky.addColorStop(0.5, '#6b2313');
         sky.addColorStop(1, '#1a0a06');
         bgCtx.fillStyle = sky;
         bgCtx.fillRect(0, 0, w, h);
 
-        // 左下から差し込む温かな夕陽の逆光
         const sunset = bgCtx.createRadialGradient(w * 0.18, h * 0.85, 10, w * 0.18, h * 0.85, Math.max(w, h) * 0.7);
         sunset.addColorStop(0, 'rgba(254, 215, 170, 0.35)');
         sunset.addColorStop(0.3, 'rgba(249, 115, 22, 0.18)');
@@ -474,7 +450,6 @@ function renderBgFrame() {
         bgCtx.fillStyle = sunset;
         bgCtx.fillRect(0, 0, w, h);
 
-        // もみじ・いちょう描画
         bgParticles.forEach(p => {
             p.y += p.speedY;
             p.x += p.speedX + Math.sin(bgTime * 1.8 + p.phase) * p.swayAmp;
@@ -502,7 +477,6 @@ function renderBgFrame() {
             bgCtx.fillStyle = g;
 
             if (p.leafType === 'ginkgo') {
-                // いちょうの扇形の葉
                 bgCtx.beginPath();
                 bgCtx.moveTo(0, s * 0.7);
                 bgCtx.lineTo(-s * 0.95, -s * 0.2);
@@ -513,7 +487,6 @@ function renderBgFrame() {
                 bgCtx.closePath();
                 bgCtx.fill();
             } else {
-                // もみじの5枚尖った葉
                 bgCtx.beginPath();
                 const lobes = 5;
                 for (let i = 0; i < lobes * 2; i++) {
@@ -535,7 +508,6 @@ function renderBgFrame() {
         return;
     }
 
-    // テーマごとの上質で深いベースグラデーションとオーブ配色
     const palettes = {
         snow: {
             bg: ['#020617', '#0f172a', '#1e293b'],
@@ -549,14 +521,6 @@ function renderBgFrame() {
             bg: ['#1e1b4b', '#312e81', '#0f172a'],
             orbs: ['rgba(251, 146, 60, 0.16)', 'rgba(244, 114, 182, 0.12)', 'rgba(253, 224, 71, 0.08)']
         },
-        sakura: {
-            bg: ['#1f1020', '#3b1c32', '#170d18'],
-            orbs: ['rgba(244, 114, 182, 0.16)', 'rgba(251, 207, 232, 0.12)', 'rgba(192, 132, 252, 0.10)']
-        },
-        autumn: {
-            bg: ['#1c0f0a', '#431407', '#0f0704'],
-            orbs: ['rgba(234, 88, 12, 0.18)', 'rgba(245, 158, 11, 0.14)', 'rgba(220, 38, 38, 0.10)']
-        },
         deepsea: {
             bg: ['#020617', '#041e2f', '#010409'],
             orbs: ['rgba(6, 182, 212, 0.14)', 'rgba(30, 64, 175, 0.16)', 'rgba(45, 212, 191, 0.09)']
@@ -565,7 +529,6 @@ function renderBgFrame() {
 
     const pal = palettes[bgTheme] || palettes.snow;
 
-    // ベースグラデーション描画
     const baseGrad = bgCtx.createLinearGradient(0, 0, w, h);
     baseGrad.addColorStop(0, pal.bg[0]);
     baseGrad.addColorStop(0.5, pal.bg[1]);
@@ -573,7 +536,6 @@ function renderBgFrame() {
     bgCtx.fillStyle = baseGrad;
     bgCtx.fillRect(0, 0, w, h);
 
-    // ゆっくり呼吸するように揺らぐ抽象的な光のオーブ
     let orbIdx = 0;
     bgParticles.forEach(p => {
         if (p.kind !== 'orb') return;
@@ -594,7 +556,6 @@ function renderBgFrame() {
         orbIdx++;
     });
 
-    // 繊細な光の粒子
     bgParticles.forEach(p => {
         if (p.kind !== 'dust') return;
         p.y += p.vy;
@@ -635,14 +596,14 @@ function startBgAnimation(theme) {
     renderBgFrame();
 }
 
-// === 2. Web Audio API による1時間チャイム音 ===
+// === 2. Web Audio API チャイム音 ===
 function playChime() {
     try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         const ctx = new AudioCtx();
         const now = ctx.currentTime;
-        const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+        const notes = [523.25, 659.25, 783.99];
 
         notes.forEach((freq, i) => {
             const osc = ctx.createOscillator();
@@ -664,15 +625,13 @@ function playChime() {
     }
 }
 
-// === 1.8. 画面スリープ防止（Screen Wake Lock API） ===
+// === 画面スリープ防止 ===
 async function requestWakeLock() {
-    if (!('wakeLock' in navigator)) return; // 非対応ブラウザの場合はスキップ
+    if (!('wakeLock' in navigator)) return;
     try {
         if (wakeLock !== null) return;
         wakeLock = await navigator.wakeLock.request('screen');
-        wakeLock.addEventListener('release', () => {
-            wakeLock = null;
-        });
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
     } catch (e) {
         console.warn('Wake Lockの取得に失敗:', e);
     }
@@ -748,7 +707,7 @@ function saveTimerState() {
     scheduleCloudSync();
 }
 
-// === 3.5. クラウド同期（PC・スマホ共有） ===
+// === 3.5. クラウド同期 ===
 function getUserDataDocRef() {
     if (!db || !currentUser) return null;
     return doc(db, 'artifacts', appId, 'users', currentUser.uid, 'studytimer', 'state');
@@ -757,9 +716,7 @@ function getUserDataDocRef() {
 function scheduleCloudSync() {
     if (!currentUser || !db || isApplyingRemoteUpdate) return;
     clearTimeout(syncSaveTimer);
-    syncSaveTimer = setTimeout(() => {
-        pushStateToCloud();
-    }, 300);
+    syncSaveTimer = setTimeout(() => { pushStateToCloud(); }, 300);
 }
 
 async function pushStateToCloud() {
@@ -817,7 +774,6 @@ function applyRemoteState(data) {
             startBgAnimation(data.theme);
         }
 
-        // ローカルにもキャッシュ保存
         localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(history));
         localStorage.setItem(STORAGE_KEYS.TODOS, JSON.stringify(todos));
         localStorage.setItem(STORAGE_KEYS.MEMO, freeMemo.value);
@@ -864,7 +820,6 @@ function updateAuthUI() {
         const savedName = localStorage.getItem('study_timer_username_v3') || '同期中';
         authStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-soft-pulse';
         authBtnText.textContent = savedName;
-        // PCとスマホで同じUIDか一目で確認できるように表示
         authCurrentUser.textContent = `${savedName} (ID: ${currentUser.uid.slice(0, 6)})`;
         authLoggedInPanel.classList.remove('hidden');
         authForm.classList.add('hidden');
@@ -959,7 +914,6 @@ function updateTimerUI() {
         totalTodayDisplay.textContent = formatTime(todayMs);
     }
 
-    // 1時間ごとのチャイムチェック
     const currentHourCount = Math.floor(todayMs / (3600 * 1000));
     if (isRunning && soundEnabled && currentHourCount > lastChimeHour) {
         lastChimeHour = currentHourCount;
@@ -970,7 +924,6 @@ function updateTimerUI() {
         showToast(`🎉 今日の勉強時間が ${currentHourCount}時間 に到達しました！`);
     }
 
-    // ステータスとGlow表現
     if (isRunning) {
         timerCard.classList.add('timer-card-running');
         timerDisplay.classList.add('timer-digits-running');
@@ -1028,7 +981,7 @@ function renderHistory() {
     });
 }
 
-// === 6. ToDoリスト描画 & 保存 ===
+// === 6. ToDoリスト ===
 function saveTodos() {
     try {
         localStorage.setItem(STORAGE_KEYS.TODOS, JSON.stringify(todos));
@@ -1079,71 +1032,17 @@ function renderTodos() {
     });
 }
 
-// === 6.5. 「今日はなんの日？」&「今日の一言（日替わり名言）」 ===
+// === 6.5. 今日はなんの日？ & 今日の一言 ===
 const SPECIAL_DAYS = {
-    '12-17': {
-        title: '飛行機の日',
-        desc: '1903年のこの日、アメリカのライト兄弟が動力飛行機の初飛行に成功しました。最初の飛行はわずか12秒・距離約36mでしたが、この瞬間が人類の空の時代を切り開きました。小さな一歩がやがて世界を変える大きな進歩につながることを教えてくれる日です。'
-    },
-    '12-18': {
-        title: '国連加盟記念日',
-        desc: '1956年のこの日、日本の国際連合への加盟が正式に承認されました。戦後の国際社会に復帰し、平和と協力に向けて新たな歩みを始めた節目の日です。'
-    },
-    '12-19': {
-        title: '日本人初南極点到達の日',
-        desc: '1968年のこの日、村山雅美率いる第9次南極地域観測隊が日本人として初めて南極点に到達しました。極寒と過酷な環境の中でチーム全員の力を合わせて成し遂げた歴史的快挙です。'
-    },
-    '12-21': {
-        title: '遠距離恋愛の日 / バスケットボールの日',
-        desc: '1891年のこの日、アメリカで世界初のバスケットボールの試合が行われました。室内で冬でもできるスポーツとして考案され、今では世界中で愛される競技になっています。'
-    },
-    '12-25': {
-        title: 'クリスマス',
-        desc: 'イエス・キリストの降誕を記念する日で、世界中で家族や大切な人と過ごす祝祭日です。冬の静かな季節に、一年間の頑張りをねぎらう温かい日でもあります。'
-    },
-    '01-01': {
-        title: '元日',
-        desc: '新しい一年の始まりを祝う国民の祝日です。今年の目標を立て、気持ち新たに学びや挑戦をスタートさせる絶好の機会です。'
-    },
-    '02-11': {
-        title: '建国記念の日 / 発明の日（エジソンの誕生日）',
-        desc: '日本の建国をしのび、国を愛する心を養う祝日です。また、1847年のこの日は「発明王」トーマス・エジソンが生まれた日でもあり、世界中の科学や技術に大きな影響を与えました。'
-    },
-    '03-14': {
-        title: '数学の日（円周率の日） / アインシュタインの誕生日',
-        desc: '円周率 π ≒ 3.14 にちなんで制定された日です。また、相対性理論で知られる物理学者アルベルト・アインシュタインの誕生日でもあり、世界中で科学や数学に親しむイベントが開かれます。'
-    },
-    '04-22': {
-        title: 'アースデイ（地球の日）',
-        desc: '地球環境について考え、自然を守る行動を広げる世界的な記念日です。1970年にアメリカで始まり、今では世界中で環境保全の取り組みが行われています。'
-    },
-    '07-20': {
-        title: '人類初の月面着陸の日',
-        desc: '1969年のこの日、アポロ11号が月面に着陸し、ニール・アームストロング船長が人類として初めて月に足跡を残しました。科学の挑戦が夢を現実にした日です。'
-    },
-    '10-10': {
-        title: '目の愛護デー',
-        desc: '数字の「10」「10」を横にすると眉と目に見えることから制定されました。勉強やスマホで疲れた目を休め、大切にすることを思い出させてくれる日です。'
-    },
-    '11-03': {
-        title: '文化の日',
-        desc: '「自由と平和を愛し、文化をすすめる」ことを趣旨とする日本の祝日です。芸術や学問、科学など、人々の知恵が育んだ文化に触れる日とされています。'
-    }
+    '12-17': { title: '飛行機の日', desc: '1903年のこの日、アメリカのライト兄弟が動力飛行機の初飛行に成功しました。最初の飛行はわずか12秒・距離約36mでしたが、この瞬間が人類の空の時代を切り開きました。' },
+    '12-25': { title: 'クリスマス', desc: 'イエス・キリストの降誕を記念する日で、世界中で家族や大切な人と過ごす祝祭日です。' },
+    '01-01': { title: '元日', desc: '新しい一年の始まりを祝う国民の祝日です。今年の目標を立て、気持ち新たに学びや挑戦をスタートさせる絶好の機会です。' }
 };
 
 const FALLBACK_DAYS = [
-    {
-        title: '学びを積み重ねる日',
-        desc: '歴史上の大きな発見や偉業のほとんどは、特別な一日ではなく、毎日の地道な積み重ねの先に生まれました。今日勉強した内容も、きっと未来の自分を助ける力になります。'
-    },
-    {
-        title: '小さな習慣を大切にする日',
-        desc: '1日1%でも前に進めば、1年後には想像以上の場所へたどり着けます。今日は昨日よりほんの少しだけ集中できた時間を誇りに思ってみましょう。'
-    },
-    {
-        title: '好奇心を育てる日',
-        desc: '「なぜだろう？」という小さな疑問は、科学者や芸術家たちが世界を変えてきた原動力です。教科書の中の知識にも、一つだけ面白いポイントを見つけてみましょう。'
-    }
+    { title: '学びを積み重ねる日', desc: '歴史上の大きな発見や偉業のほとんどは、毎日の地道な積み重ねの先に生まれました。今日勉強した内容も、きっと未来の自分を助ける力になります。' },
+    { title: '小さな習慣を大切にする日', desc: '1日1%でも前に進めば、1年後には想像以上の場所へたどり着けます。今日は昨日よりほんの少しだけ集中できた時間を誇りに思ってみましょう。' },
+    { title: '好奇心を育てる日', desc: '「なぜだろう？」という小さな疑問は、世界を変えてきた原動力です。教科書の中の知識にも、一つだけ面白いポイントを見つけてみましょう。' }
 ];
 
 const QUOTES = [
@@ -1161,23 +1060,7 @@ const QUOTES = [
         author: 'トーマス・エジソン',
         country: 'アメリカ',
         category: '発明家',
-        note: '数千回の失敗を重ねて電球を実用化したエジソンならではの言葉。ひらめきがあっても、形にするのは粘り強い努力だという意味が込められています。'
-    },
-    {
-        original: 'Nothing in life is to be feared, it is only to be understood.',
-        ja: '人生において恐れるべきものは何もない。ただ理解すべきものがあるだけだ。',
-        author: 'マリ・キュリー',
-        country: 'ポーランド / フランス',
-        category: '物理学者・化学者',
-        note: '史上初めて2つの分野でノーベル賞を受賞した科学者の言葉。難しい問題も、怖がらずに仕組みを理解していけば乗り越えられることを教えてくれます。'
-    },
-    {
-        original: 'Stay hungry, stay foolish.',
-        ja: 'ハングリーであれ、愚かであれ。',
-        author: 'スティーブ・ジョブズ',
-        country: 'アメリカ',
-        category: '起業家',
-        note: '現状に満足せず学び続ける姿勢と、常識にとらわれず自分の信じる道へ挑戦する大切さを語った有名なスピーチの一節です。'
+        note: 'ひらめきがあっても、形にするのは粘り強い努力だという意味が込められています。'
     },
     {
         original: 'It always seems impossible until it is done.',
@@ -1185,31 +1068,7 @@ const QUOTES = [
         author: 'ネルソン・マンデラ',
         country: '南アフリカ',
         category: '政治家・平和運動家',
-        note: '長い困難の末に国の未来を変えたマンデラの言葉。最初は大きすぎる目標に見えても、一歩ずつ進めば必ず達成できると勇気づけてくれます。'
-    },
-    {
-        original: 'I have not failed. I\'ve just found 10,000 ways that won\'t work.',
-        ja: '私は失敗したことがない。ただ、うまくいかない1万通りの方法を見つけただけだ。',
-        author: 'トーマス・エジソン',
-        country: 'アメリカ',
-        category: '発明家',
-        note: 'テストで間違えた問題や解けなかった課題も、弱点が見つかったという貴重な前進。失敗を肯定的に捉える名言です。'
-    },
-    {
-        original: '知好楽（これを知る者はこれを好む者に如かず、これを好む者はこれを楽しむ者に如かず）。',
-        ja: 'ただ知っているだけの人より、好きな人の方が優れ、さらに楽しんでいる人にはかなわない。',
-        author: '孔子',
-        country: '中国（春秋時代）',
-        category: '思想家',
-        note: '約2500年前の『論語』にある言葉。勉強も義務としてやるより、少しでも面白さを見つけて楽しめるようになると一気に伸びるという教えです。'
-    },
-    {
-        original: 'Learning never exhausts the mind.',
-        ja: '学びは決して心を疲れさせない。',
-        author: 'レオナルド・ダ・ヴィンチ',
-        country: 'イタリア',
-        category: '芸術家・科学者',
-        note: '絵画・解剖学・工学などあらゆる分野を究めた万能人の言葉。新しいことを知る喜びは、むしろ心にエネルギーを与えてくれます。'
+        note: '最初は大きすぎる目標に見えても、一歩ずつ進めば必ず達成できると勇気づけてくれます。'
     },
     {
         original: '小さなことを重ねることが、とんでもないところに行くただ一つの道。',
@@ -1217,47 +1076,7 @@ const QUOTES = [
         author: 'イチロー',
         country: '日本',
         category: '元プロ野球選手',
-        note: '日米通算4367安打を達成したイチロー氏の言葉。派手な近道はなく、日々の地道なトレーニングや勉強の積み重ねこそが最強の武器になります。'
-    },
-    {
-        original: 'If I have seen further, it is by standing on the shoulders of giants.',
-        ja: '私がさらに遠くを見渡せたとすれば、それは巨人たちの肩の上に立っていたからだ。',
-        author: 'アイザック・ニュートン',
-        country: 'イギリス',
-        category: '物理学者・数学者',
-        note: '先人たちが築いた科学や知識のおかげで、今の自分はより遠くへ進めるという謙虚さと感謝が込められた名言です。'
-    },
-    {
-        original: 'The future belongs to those who believe in the beauty of their dreams.',
-        ja: '未来は、自分の夢の美しさを信じる人々のものだ。',
-        author: 'エレノア・ルーズベルト',
-        country: 'アメリカ',
-        category: '人権活動家',
-        note: '自分の目指す未来を信じて行動し続ける人こそが、新しい時代を切り開いていくという力強い言葉です。'
-    },
-    {
-        original: 'Sapere aude.',
-        ja: 'あえて賢かれ（自ら考える勇気を持て）。',
-        author: 'イマヌエル・カント（引用：ホラティウス）',
-        country: 'ドイツ',
-        category: '哲学者',
-        note: 'ラテン語の短い名言。人に言われたことをそのまま受け入れるのではなく、自分の頭で考え、学び取る勇気を称えています。'
-    },
-    {
-        original: '成功するかどうかはわからない。でも、やってみなければ絶対に成功しない。',
-        ja: '（日本語の原文）',
-        author: '本田宗一郎',
-        country: '日本',
-        category: '実業家・技術者',
-        note: '世界的な自動車メーカーを育て上げた創業者の言葉。完璧な準備を待つよりも、まずは一歩踏み出す行動力の大切さを説いています。'
-    },
-    {
-        original: 'Education is the most powerful weapon which you can use to change the world.',
-        ja: '教育とは、世界を変えるために用いることのできる最も強力な武器である。',
-        author: 'ネルソン・マンデラ',
-        country: '南アフリカ',
-        category: '政治家・平和運動家',
-        note: '学びは自分自身の人生を豊かにするだけでなく、社会や世界をより良く変えていく大きな力になることを表しています。'
+        note: '派手な近道はなく、日々の地道なトレーニングや勉強の積み重ねこそが最強の武器になります。'
     }
 ];
 
@@ -1266,18 +1085,14 @@ function renderDailyFunSection() {
     const m = String(now.getMonth() + 1).padStart(2, '0');
     const d = String(now.getDate()).padStart(2, '0');
     const key = `${m}-${d}`;
-
-    // 年の何日目か（日替わりインデックス用）
     const startOfYear = new Date(now.getFullYear(), 0, 0);
     const dayOfYear = Math.floor((now - startOfYear) / (1000 * 60 * 60 * 24));
 
-    // 今日はなんの日？
     todayEventDateBadge.textContent = `${m}/${d}`;
     const event = SPECIAL_DAYS[key] || FALLBACK_DAYS[dayOfYear % FALLBACK_DAYS.length];
     todayEventTitle.textContent = event.title;
     todayEventDesc.textContent = event.desc;
 
-    // 今日の一言（1日ごとに自動で変化）
     const quote = QUOTES[dayOfYear % QUOTES.length];
     quoteMetaBadge.textContent = quote.category;
     quoteOriginal.textContent = `“${quote.original}”`;
@@ -1303,12 +1118,12 @@ startPauseBtn.addEventListener('click', () => {
         isRunning = false;
         lastStartTime = null;
         cancelAnimationFrame(rafId);
-        releaseWakeLock(); // 一時停止時はスリープ防止を解除
+        releaseWakeLock();
     } else {
         isRunning = true;
         lastStartTime = Date.now();
         rafId = requestAnimationFrame(tick);
-        requestWakeLock(); // 計測開始時は画面ONをキープ
+        requestWakeLock();
     }
     saveTimerState();
     updateTimerUI();
@@ -1336,14 +1151,13 @@ saveResetBtn.addEventListener('click', () => {
     isRunning = false;
     lastStartTime = null;
     cancelAnimationFrame(rafId);
-    releaseWakeLock(); // リセット時はスリープ防止を解除
+    releaseWakeLock();
     saveTimerState();
     renderHistory();
     updateTimerUI();
     showToast(`✅ ${formatTime(totalSessionMs)} を記録しました`);
 });
 
-// 目標時間設定
 goalPresetBtns.forEach(btn => {
     btn.addEventListener('click', () => {
         goalMinutes = Number(btn.dataset.goalPreset);
@@ -1373,7 +1187,6 @@ applyGoalBtn.addEventListener('click', () => {
     showToast(`目標を ${h}時間${String(m).padStart(2, '0')}分 に設定しました`);
 });
 
-// サウンド設定
 toggleSoundBtn.addEventListener('click', () => {
     soundEnabled = !soundEnabled;
     try {
@@ -1388,7 +1201,6 @@ testSoundBtn.addEventListener('click', () => {
     showToast('♪ チャイム音をテスト再生しました');
 });
 
-// ToDo & メモ
 todoForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = todoInput.value.trim();
@@ -1406,7 +1218,7 @@ freeMemo.addEventListener('input', () => {
     scheduleCloudSync();
 });
 
-// === ログイン / 新規登録モーダル操作 ===
+// === ログイン / 新規登録モーダル ===
 authOpenBtn.addEventListener('click', () => {
     authErrorMsg.classList.add('hidden');
     updateAuthUI();
@@ -1427,11 +1239,7 @@ authSwitchModeBtn.addEventListener('click', () => {
 
 authForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!auth) {
-        authErrorMsg.textContent = '同期機能の設定がまだ完了していません。';
-        authErrorMsg.classList.remove('hidden');
-        return;
-    }
+    if (!auth) return;
     const username = authUsername.value.trim();
     const password = authPassword.value;
     if (!username || password.length < 6) {
@@ -1456,15 +1264,7 @@ authForm.addEventListener('submit', async (e) => {
         authModal.classList.remove('flex');
     } catch (err) {
         console.error('認証エラー:', err);
-        if (err.code === 'auth/email-already-in-use') {
-            authErrorMsg.textContent = 'そのメールアドレス（またはユーザー名）はすでに使われています。';
-        } else if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
-            authErrorMsg.textContent = 'メールアドレス（またはユーザー名）かパスワードが違います。';
-        } else if (err.code === 'auth/invalid-email') {
-            authErrorMsg.textContent = 'メールアドレスの形式が正しくありません。';
-        } else {
-            authErrorMsg.textContent = 'ログインに失敗しました。設定を確認してください。';
-        }
+        authErrorMsg.textContent = 'ログインに失敗しました: ' + (err.code || err.message);
         authErrorMsg.classList.remove('hidden');
     }
 });
@@ -1494,11 +1294,7 @@ if (authForcePushBtn) {
 
 if (authGoogleBtn) {
     authGoogleBtn.addEventListener('click', async () => {
-        if (!auth) {
-            authErrorMsg.textContent = '同期機能の設定がまだ完了していません。';
-            authErrorMsg.classList.remove('hidden');
-            return;
-        }
+        if (!auth) return;
         authErrorMsg.classList.add('hidden');
         const provider = new GoogleAuthProvider();
         try {
@@ -1563,7 +1359,6 @@ window.addEventListener('load', () => {
         requestWakeLock();
     }
 
-    // 認証状態の監視（ログイン済みなら自動でクラウド同期を開始）
     if (auth) {
         onAuthStateChanged(auth, (user) => {
             currentUser = user;
@@ -1578,7 +1373,6 @@ window.addEventListener('load', () => {
     }
 });
 
-// 別タブから戻ってきた時に計測中ならスリープ防止を再取得
 document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && isRunning) {
         requestWakeLock();
@@ -1632,7 +1426,6 @@ function syncCheatPanelValues() {
         return;
     }
 
-    // 最新順に表示しつつ、元のindexで編集・削除
     for (let i = history.length - 1; i >= 0; i--) {
         const item = history[i];
         const li = document.createElement('li');
@@ -1648,13 +1441,10 @@ function syncCheatPanelValues() {
         const editBtn = document.createElement('button');
         editBtn.type = 'button';
         editBtn.textContent = '-30m';
-        editBtn.title = '30分巻き戻す';
         editBtn.className = 'px-1.5 py-0.5 rounded bg-amber-600/80 hover:bg-amber-500 text-white text-[10px] font-bold';
         editBtn.addEventListener('click', () => {
             history[i].durationMs = Math.max(0, history[i].durationMs - 30 * 60 * 1000);
-            try {
-                localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(history));
-            } catch (e) {}
+            try { localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(history)); } catch (e) {}
             scheduleCloudSync();
             renderHistory();
             updateTimerUI();
@@ -1668,9 +1458,7 @@ function syncCheatPanelValues() {
         delBtn.className = 'px-1.5 py-0.5 rounded bg-rose-600/80 hover:bg-rose-500 text-white text-[10px] font-bold';
         delBtn.addEventListener('click', () => {
             history.splice(i, 1);
-            try {
-                localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(history));
-            } catch (e) {}
+            try { localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(history)); } catch (e) {}
             scheduleCloudSync();
             renderHistory();
             updateTimerUI();
@@ -1729,9 +1517,7 @@ if (cheatApplyTimerBtn) {
         const newMs = (h * 3600 + m * 60 + s) * 1000;
 
         elapsedMs = newMs;
-        if (isRunning) {
-            lastStartTime = Date.now();
-        }
+        if (isRunning) lastStartTime = Date.now();
         saveTimerState();
         updateTimerUI();
         appendDevLog(`> Timer updated to ${formatTime(newMs)}`, 'text-sky-400');
