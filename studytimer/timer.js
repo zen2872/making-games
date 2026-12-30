@@ -285,445 +285,135 @@ function initBgParticles(theme) {
     const h = bgCanvas ? bgCanvas.height : window.innerHeight;
     bgParticles = [];
 
-    if (theme === 'snow') {
-        // 遠近感のある3層の雪（130個）
-        for (let i = 0; i < 130; i++) {
-            const depth = Math.random(); // 0: 遠い, 1: 近い
-            bgParticles.push({
-                x: Math.random() * w,
-                y: Math.random() * h,
-                r: 1.0 + depth * 3.8,
-                vy: 0.4 + depth * 1.8,
-                vx: (Math.random() - 0.5) * 0.5,
-                phase: Math.random() * Math.PI * 2,
-                alpha: 0.25 + depth * 0.65,
-                depth
-            });
-        }
-    } else if (theme === 'sakura') {
-        // 立体的に舞う桜の花びら（70枚）
-        for (let i = 0; i < 70; i++) {
-            const depth = Math.random();
-            bgParticles.push({
-                x: Math.random() * w,
-                y: Math.random() * h,
-                size: 5 + depth * 9,
-                vy: 0.6 + depth * 1.2,
-                vx: 0.4 + depth * 0.9,
-                angle: Math.random() * Math.PI * 2,
-                spin: (Math.random() - 0.5) * 0.04,
-                flip: Math.random() * Math.PI * 2,
-                flipSpeed: 0.02 + Math.random() * 0.04,
-                phase: Math.random() * Math.PI * 2,
-                color: Math.random() > 0.45 ? '#fbcfe8' : (Math.random() > 0.5 ? '#f9a8d4' : '#ffffff'),
-                alpha: 0.45 + depth * 0.5
-            });
-        }
-    } else if (theme === 'autumn') {
-        // もみじといちょう（55枚）
-        for (let i = 0; i < 55; i++) {
-            const isGinkgo = Math.random() > 0.45;
-            const depth = Math.random();
-            bgParticles.push({
-                type: isGinkgo ? 'ginkgo' : 'maple',
-                x: Math.random() * w,
-                y: Math.random() * h,
-                size: 7 + depth * 11,
-                vy: 0.55 + depth * 1.15,
-                vx: 0.3 + Math.random() * 0.6,
-                angle: Math.random() * Math.PI * 2,
-                spin: (Math.random() - 0.5) * 0.035,
-                flip: Math.random() * Math.PI * 2,
-                flipSpeed: 0.015 + Math.random() * 0.03,
-                phase: Math.random() * Math.PI * 2,
-                color: isGinkgo
-                    ? (Math.random() > 0.5 ? '#facc15' : '#eab308')
-                    : (Math.random() > 0.5 ? '#ef4444' : (Math.random() > 0.5 ? '#f97316' : '#dc2626')),
-                alpha: 0.55 + depth * 0.4
-            });
-        }
-    } else if (theme === 'deepsea') {
-        // 気泡・発光プランクトン・遠くを泳ぐ小さな魚
-        for (let i = 0; i < 95; i++) {
-            const isBubble = Math.random() > 0.38;
-            bgParticles.push({
-                kind: isBubble ? 'bubble' : 'plankton',
-                x: Math.random() * w,
-                y: Math.random() * h,
-                r: isBubble ? Math.random() * 5 + 1.2 : Math.random() * 2.2 + 0.6,
-                vy: isBubble ? -(Math.random() * 1.1 + 0.35) : -(Math.random() * 0.25 + 0.05),
-                phase: Math.random() * Math.PI * 2,
-                alpha: isBubble ? Math.random() * 0.35 + 0.15 : Math.random() * 0.7 + 0.2
-            });
-        }
-        for (let i = 0; i < 10; i++) {
-            bgParticles.push({
-                kind: 'fish',
-                x: Math.random() * w,
-                y: h * (0.25 + Math.random() * 0.6),
-                vx: (Math.random() > 0.5 ? 1 : -1) * (0.3 + Math.random() * 0.5),
-                size: 6 + Math.random() * 7,
-                phase: Math.random() * Math.PI * 2,
-                alpha: 0.12 + Math.random() * 0.16
-            });
-        }
-    } else if (theme === 'beach') {
-        // 水面のきらめき
-        for (let i = 0; i < 45; i++) {
-            bgParticles.push({
-                x: Math.random() * w,
-                y: h * (0.18 + Math.random() * 0.38),
-                size: 2 + Math.random() * 5,
-                phase: Math.random() * Math.PI * 2,
-                speed: 1.5 + Math.random() * 2.5
-            });
-        }
-    } else if (theme === 'mountain') {
-        // 流れる雲海
-        for (let i = 0; i < 18; i++) {
-            bgParticles.push({
-                x: Math.random() * w,
-                y: h * (0.55 + Math.random() * 0.32),
-                rx: 90 + Math.random() * 180,
-                ry: 24 + Math.random() * 42,
-                vx: 0.15 + Math.random() * 0.35,
-                alpha: 0.14 + Math.random() * 0.22
-            });
-        }
-    }
-}
+    // 高級感のある柔らかな光の球体（オーブ）と繊細なダスト粒子を共通で生成
+    const configs = {
+        snow:     { count: 55, orbs: 4, dir: 1,  speed: 0.35, color: '226, 232, 240' },
+        beach:    { count: 40, orbs: 5, dir: -1, speed: 0.25, color: '186, 230, 253' },
+        mountain: { count: 45, orbs: 4, dir: 0,  speed: 0.2,  color: '254, 215, 170' },
+        sakura:   { count: 50, orbs: 5, dir: 1,  speed: 0.3,  color: '251, 207, 232' },
+        autumn:   { count: 45, orbs: 4, dir: 1,  speed: 0.28, color: '253, 186, 116' },
+        deepsea:  { count: 60, orbs: 5, dir: -1, speed: 0.22, color: '103, 232, 249' }
+    };
+    const cfg = configs[theme] || configs.snow;
 
-function drawSakuraPetal(ctx, p) {
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.angle);
-    ctx.scale(Math.cos(p.flip), 1);
-    ctx.fillStyle = p.color;
-    ctx.globalAlpha = p.alpha;
-    ctx.shadowColor = 'rgba(244, 114, 182, 0.35)';
-    ctx.shadowBlur = 4;
-    ctx.beginPath();
-    ctx.moveTo(0, -p.size * 0.5);
-    ctx.bezierCurveTo(p.size * 0.65, -p.size * 0.85, p.size * 0.85, p.size * 0.35, 0, p.size * 0.75);
-    ctx.bezierCurveTo(-p.size * 0.85, p.size * 0.35, -p.size * 0.65, -p.size * 0.85, 0, -p.size * 0.5);
-    ctx.fill();
-    ctx.restore();
-}
-
-function drawAutumnLeaf(ctx, p) {
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.angle);
-    ctx.scale(Math.cos(p.flip), 1);
-    ctx.fillStyle = p.color;
-    ctx.globalAlpha = p.alpha;
-    if (p.type === 'ginkgo') {
-        ctx.beginPath();
-        ctx.moveTo(0, p.size * 0.65);
-        ctx.arc(0, 0, p.size * 0.72, Math.PI * 1.15, Math.PI * 1.85);
-        ctx.closePath();
-        ctx.fill();
-    } else {
-        ctx.beginPath();
-        for (let i = 0; i < 7; i++) {
-            const a = (i * Math.PI * 2) / 7 - Math.PI / 2;
-            const x1 = Math.cos(a) * p.size * 0.88;
-            const y1 = Math.sin(a) * p.size * 0.88;
-            const x2 = Math.cos(a + Math.PI / 7) * p.size * 0.32;
-            const y2 = Math.sin(a + Math.PI / 7) * p.size * 0.32;
-            if (i === 0) ctx.moveTo(x1, y1);
-            else ctx.lineTo(x1, y1);
-            ctx.lineTo(x2, y2);
-        }
-        ctx.closePath();
-        ctx.fill();
+    // 大きくぼかした光のオーブ（背景の奥行きと高級感を作る）
+    for (let i = 0; i < cfg.orbs; i++) {
+        bgParticles.push({
+            kind: 'orb',
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: Math.max(w, h) * (0.28 + Math.random() * 0.22),
+            vx: (Math.random() - 0.5) * 0.18,
+            vy: (Math.random() - 0.5) * 0.18,
+            phase: Math.random() * Math.PI * 2
+        });
     }
-    ctx.restore();
+
+    // 空気中を舞う繊細な光の粒子（ボケ味のあるダスト）
+    for (let i = 0; i < cfg.count; i++) {
+        const depth = Math.random();
+        bgParticles.push({
+            kind: 'dust',
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: 0.8 + depth * 2.8,
+            vy: cfg.dir === 0 ? (Math.random() - 0.5) * 0.2 : cfg.dir * (cfg.speed * (0.5 + depth)),
+            vx: (Math.random() - 0.5) * 0.22,
+            phase: Math.random() * Math.PI * 2,
+            alpha: 0.12 + depth * 0.42,
+            rgb: cfg.color,
+            blur: depth > 0.7
+        });
+    }
 }
 
 function renderBgFrame() {
     if (!bgCtx || !bgCanvas) return;
     const w = bgCanvas.width;
     const h = bgCanvas.height;
-    bgTime += 0.016;
-    bgCtx.clearRect(0, 0, w, h);
+    bgTime += 0.008;
 
-    if (bgTheme === 'snow') {
-        // 冬の夜空
-        const grad = bgCtx.createLinearGradient(0, 0, 0, h);
-        grad.addColorStop(0, '#020617');
-        grad.addColorStop(0.5, '#0f172a');
-        grad.addColorStop(1, '#334155');
-        bgCtx.fillStyle = grad;
-        bgCtx.fillRect(0, 0, w, h);
-
-        // うっすら揺らぐオーロラ
-        const auroraGrad = bgCtx.createRadialGradient(
-            w * 0.5 + Math.sin(bgTime * 0.25) * 120, h * 0.18, 20,
-            w * 0.5, h * 0.22, w * 0.65
-        );
-        auroraGrad.addColorStop(0, 'rgba(56, 189, 248, 0.18)');
-        auroraGrad.addColorStop(0.5, 'rgba(52, 211, 153, 0.09)');
-        auroraGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
-        bgCtx.fillStyle = auroraGrad;
-        bgCtx.fillRect(0, 0, w, h);
-
-        bgParticles.forEach(p => {
-            p.y += p.vy;
-            p.x += p.vx + Math.sin(bgTime * 0.9 + p.phase) * (0.25 + p.depth * 0.35);
-            if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
-            if (p.x > w + 10) p.x = -10;
-            if (p.x < -10) p.x = w + 10;
-
-            bgCtx.save();
-            bgCtx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
-            if (p.depth > 0.72) {
-                bgCtx.shadowColor = 'rgba(224, 242, 254, 0.8)';
-                bgCtx.shadowBlur = 8;
-            }
-            bgCtx.beginPath();
-            bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            bgCtx.fill();
-            bgCtx.restore();
-        });
-    } else if (bgTheme === 'beach') {
-        // 空と水平線
-        const skyGrad = bgCtx.createLinearGradient(0, 0, 0, h * 0.25);
-        skyGrad.addColorStop(0, '#0284c7');
-        skyGrad.addColorStop(1, '#bae6fd');
-        bgCtx.fillStyle = skyGrad;
-        bgCtx.fillRect(0, 0, w, h * 0.25);
-
-        // 海のグラデーション
-        const seaGrad = bgCtx.createLinearGradient(0, h * 0.22, 0, h * 0.78);
-        seaGrad.addColorStop(0, '#0369a1');
-        seaGrad.addColorStop(0.5, '#0ea5e9');
-        seaGrad.addColorStop(1, '#38bdf8');
-        bgCtx.fillStyle = seaGrad;
-        bgCtx.fillRect(0, h * 0.22, w, h * 0.56);
-
-        // 水面の太陽反射のきらめき
-        bgParticles.forEach(p => {
-            const twinkle = 0.25 + 0.75 * Math.abs(Math.sin(bgTime * p.speed + p.phase));
-            bgCtx.fillStyle = `rgba(255, 255, 255, ${twinkle * 0.45})`;
-            bgCtx.fillRect(p.x, p.y, p.size * 2.2, 2);
-        });
-
-        // 砂浜
-        const sandGrad = bgCtx.createLinearGradient(0, h * 0.62, 0, h);
-        sandGrad.addColorStop(0, '#f3d5a5');
-        sandGrad.addColorStop(1, '#e6be8a');
-        bgCtx.fillStyle = sandGrad;
-        bgCtx.beginPath();
-        bgCtx.moveTo(0, h);
-        bgCtx.lineTo(0, h * 0.68);
-        for (let x = 0; x <= w; x += 40) {
-            const y = h * 0.66 + Math.sin(x * 0.004) * 18;
-            bgCtx.lineTo(x, y);
+    // テーマごとの上質で深いベースグラデーションとオーブ配色
+    const palettes = {
+        snow: {
+            bg: ['#020617', '#0f172a', '#1e293b'],
+            orbs: ['rgba(148, 163, 184, 0.14)', 'rgba(56, 189, 248, 0.10)', 'rgba(226, 232, 240, 0.08)']
+        },
+        beach: {
+            bg: ['#0c4a6e', '#0369a1', '#082f49'],
+            orbs: ['rgba(56, 189, 248, 0.18)', 'rgba(45, 212, 191, 0.14)', 'rgba(254, 243, 199, 0.09)']
+        },
+        mountain: {
+            bg: ['#1e1b4b', '#312e81', '#0f172a'],
+            orbs: ['rgba(251, 146, 60, 0.16)', 'rgba(244, 114, 182, 0.12)', 'rgba(253, 224, 71, 0.08)']
+        },
+        sakura: {
+            bg: ['#1f1020', '#3b1c32', '#170d18'],
+            orbs: ['rgba(244, 114, 182, 0.16)', 'rgba(251, 207, 232, 0.12)', 'rgba(192, 132, 252, 0.10)']
+        },
+        autumn: {
+            bg: ['#1c0f0a', '#431407', '#0f0704'],
+            orbs: ['rgba(234, 88, 12, 0.18)', 'rgba(245, 158, 11, 0.14)', 'rgba(220, 38, 38, 0.10)']
+        },
+        deepsea: {
+            bg: ['#020617', '#041e2f', '#010409'],
+            orbs: ['rgba(6, 182, 212, 0.14)', 'rgba(30, 64, 175, 0.16)', 'rgba(45, 212, 191, 0.09)']
         }
-        bgCtx.lineTo(w, h);
-        bgCtx.closePath();
-        bgCtx.fill();
+    };
 
-        // 寄せては引く波と白い泡（2層）
-        for (let layer = 0; layer < 2; layer++) {
-            const offset = Math.sin(bgTime * 0.85 + layer * 1.4) * 32;
-            const waveY = h * (0.64 + layer * 0.03) + offset;
+    const pal = palettes[bgTheme] || palettes.snow;
 
-            bgCtx.fillStyle = layer === 0 ? 'rgba(56, 189, 248, 0.55)' : 'rgba(186, 230, 253, 0.55)';
-            bgCtx.beginPath();
-            bgCtx.moveTo(0, h * 0.22);
-            bgCtx.lineTo(w, h * 0.22);
-            for (let x = w; x >= 0; x -= 25) {
-                const y = waveY + Math.sin(x * 0.008 + bgTime * 1.5 + layer) * 14;
-                bgCtx.lineTo(x, y);
-            }
-            bgCtx.closePath();
-            bgCtx.fill();
+    // ベースグラデーション描画
+    const baseGrad = bgCtx.createLinearGradient(0, 0, w, h);
+    baseGrad.addColorStop(0, pal.bg[0]);
+    baseGrad.addColorStop(0.5, pal.bg[1]);
+    baseGrad.addColorStop(1, pal.bg[2]);
+    bgCtx.fillStyle = baseGrad;
+    bgCtx.fillRect(0, 0, w, h);
 
-            // 白い波頭（泡）
-            bgCtx.strokeStyle = `rgba(255, 255, 255, ${0.7 - layer * 0.2})`;
-            bgCtx.lineWidth = layer === 0 ? 4 : 2.5;
-            bgCtx.beginPath();
-            for (let x = 0; x <= w; x += 25) {
-                const y = waveY + Math.sin(x * 0.008 + bgTime * 1.5 + layer) * 14;
-                if (x === 0) bgCtx.moveTo(x, y);
-                else bgCtx.lineTo(x, y);
-            }
-            bgCtx.stroke();
-        }
-    } else if (bgTheme === 'mountain') {
-        // 朝焼けの空
-        const skyGrad = bgCtx.createLinearGradient(0, 0, 0, h * 0.72);
-        skyGrad.addColorStop(0, '#0f172a');
-        skyGrad.addColorStop(0.35, '#4c1d95');
-        skyGrad.addColorStop(0.68, '#ea580c');
-        skyGrad.addColorStop(1, '#fde68a');
-        bgCtx.fillStyle = skyGrad;
-        bgCtx.fillRect(0, 0, w, h);
+    // ゆっくり呼吸するように揺らぐ抽象的な光のオーブ
+    let orbIdx = 0;
+    bgParticles.forEach(p => {
+        if (p.kind !== 'orb') return;
+        p.x += p.vx + Math.sin(bgTime * 0.6 + p.phase) * 0.15;
+        p.y += p.vy + Math.cos(bgTime * 0.5 + p.phase) * 0.15;
+        if (p.x < -p.r * 0.5) p.x = w + p.r * 0.4;
+        if (p.x > w + p.r * 0.5) p.x = -p.r * 0.4;
+        if (p.y < -p.r * 0.5) p.y = h + p.r * 0.4;
+        if (p.y > h + p.r * 0.5) p.y = -p.r * 0.4;
 
-        // 昇る朝日
-        const sunGrad = bgCtx.createRadialGradient(w * 0.5, h * 0.48, 10, w * 0.5, h * 0.48, 200);
-        sunGrad.addColorStop(0, 'rgba(255, 251, 235, 0.95)');
-        sunGrad.addColorStop(0.25, 'rgba(253, 186, 116, 0.55)');
-        sunGrad.addColorStop(1, 'rgba(234, 88, 12, 0)');
-        bgCtx.fillStyle = sunGrad;
-        bgCtx.fillRect(0, 0, w, h);
-
-        // 奥の山脈
-        bgCtx.fillStyle = '#312e81';
+        const g = bgCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+        g.addColorStop(0, pal.orbs[orbIdx % pal.orbs.length]);
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        bgCtx.fillStyle = g;
         bgCtx.beginPath();
-        bgCtx.moveTo(0, h);
-        bgCtx.lineTo(0, h * 0.52);
-        bgCtx.lineTo(w * 0.18, h * 0.36);
-        bgCtx.lineTo(w * 0.35, h * 0.48);
-        bgCtx.lineTo(w * 0.52, h * 0.32);
-        bgCtx.lineTo(w * 0.72, h * 0.47);
-        bgCtx.lineTo(w * 0.88, h * 0.34);
-        bgCtx.lineTo(w, h * 0.46);
-        bgCtx.lineTo(w, h);
-        bgCtx.closePath();
+        bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         bgCtx.fill();
+        orbIdx++;
+    });
 
-        // 流れる雲海（奥）
-        bgParticles.forEach(p => {
-            p.x += p.vx;
-            if (p.x - p.rx > w) p.x = -p.rx;
-            const cGrad = bgCtx.createRadialGradient(p.x, p.y, 5, p.x, p.y, p.rx);
-            cGrad.addColorStop(0, `rgba(255, 247, 237, ${p.alpha})`);
-            cGrad.addColorStop(1, 'rgba(255, 247, 237, 0)');
-            bgCtx.fillStyle = cGrad;
-            bgCtx.beginPath();
-            bgCtx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2);
-            bgCtx.fill();
-        });
+    // 繊細な光の粒子
+    bgParticles.forEach(p => {
+        if (p.kind !== 'dust') return;
+        p.y += p.vy;
+        p.x += p.vx + Math.sin(bgTime * 1.4 + p.phase) * 0.18;
+        if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
+        if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+        if (p.x > w + 10) p.x = -10;
+        if (p.x < -10) p.x = w + 10;
 
-        // 手前の山脈
-        bgCtx.fillStyle = '#0f172a';
-        bgCtx.beginPath();
-        bgCtx.moveTo(0, h);
-        bgCtx.lineTo(0, h * 0.68);
-        bgCtx.lineTo(w * 0.25, h * 0.55);
-        bgCtx.lineTo(w * 0.46, h * 0.66);
-        bgCtx.lineTo(w * 0.74, h * 0.52);
-        bgCtx.lineTo(w, h * 0.64);
-        bgCtx.lineTo(w, h);
-        bgCtx.closePath();
-        bgCtx.fill();
-    } else if (bgTheme === 'sakura') {
-        const grad = bgCtx.createLinearGradient(0, 0, 0, h);
-        grad.addColorStop(0, '#fdf2f8');
-        grad.addColorStop(0.5, '#fce7f3');
-        grad.addColorStop(1, '#f9a8d4');
-        bgCtx.fillStyle = grad;
-        bgCtx.fillRect(0, 0, w, h);
-
-        // 柔らかな春の陽光
-        const sunGrad = bgCtx.createRadialGradient(w * 0.8, h * 0.15, 20, w * 0.8, h * 0.15, w * 0.6);
-        sunGrad.addColorStop(0, 'rgba(255, 255, 255, 0.75)');
-        sunGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        bgCtx.fillStyle = sunGrad;
-        bgCtx.fillRect(0, 0, w, h);
-
-        bgParticles.forEach(p => {
-            p.y += p.vy;
-            p.x += p.vx + Math.sin(bgTime * 1.4 + p.phase) * 0.7;
-            p.angle += p.spin;
-            p.flip += p.flipSpeed;
-            if (p.y > h + 20) { p.y = -20; p.x = Math.random() * w; }
-            if (p.x > w + 20) p.x = -20;
-            drawSakuraPetal(bgCtx, p);
-        });
-    } else if (bgTheme === 'autumn') {
-        // 夕暮れの秋空
-        const grad = bgCtx.createLinearGradient(0, 0, 0, h);
-        grad.addColorStop(0, '#7c2d12');
-        grad.addColorStop(0.45, '#b45309');
-        grad.addColorStop(1, '#451a03');
-        bgCtx.fillStyle = grad;
-        bgCtx.fillRect(0, 0, w, h);
-
-        // 暖かな夕陽の光
-        const glow = bgCtx.createRadialGradient(w * 0.25, h * 0.2, 10, w * 0.25, h * 0.2, w * 0.55);
-        glow.addColorStop(0, 'rgba(253, 224, 71, 0.28)');
-        glow.addColorStop(1, 'rgba(234, 88, 12, 0)');
-        bgCtx.fillStyle = glow;
-        bgCtx.fillRect(0, 0, w, h);
-
-        bgParticles.forEach(p => {
-            p.y += p.vy;
-            p.x += p.vx + Math.sin(bgTime * 1.15 + p.phase) * 0.95;
-            p.angle += p.spin;
-            p.flip += p.flipSpeed;
-            if (p.y > h + 25) { p.y = -25; p.x = Math.random() * w; }
-            if (p.x > w + 25) p.x = -25;
-            if (p.x < -25) p.x = w + 25;
-            drawAutumnLeaf(bgCtx, p);
-        });
-    } else if (bgTheme === 'deepsea') {
-        // 深海グラデーション
-        const grad = bgCtx.createLinearGradient(0, 0, 0, h);
-        grad.addColorStop(0, '#0c4a6e');
-        grad.addColorStop(0.32, '#082f49');
-        grad.addColorStop(1, '#020617');
-        bgCtx.fillStyle = grad;
-        bgCtx.fillRect(0, 0, w, h);
-
-        // 水面から差し込む複数の光の筋（ゴッドレイ）
-        for (let i = 0; i < 6; i++) {
-            const rayX = w * (0.1 + i * 0.17) + Math.sin(bgTime * 0.38 + i * 1.1) * 40;
-            const rayGrad = bgCtx.createLinearGradient(rayX, 0, rayX + 100, h * 0.88);
-            rayGrad.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
-            rayGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-            bgCtx.fillStyle = rayGrad;
-            bgCtx.beginPath();
-            bgCtx.moveTo(rayX - 38, 0);
-            bgCtx.lineTo(rayX + 72, 0);
-            bgCtx.lineTo(rayX + 210, h * 0.92);
-            bgCtx.lineTo(rayX - 15, h * 0.92);
-            bgCtx.closePath();
-            bgCtx.fill();
+        const twinkle = 0.65 + 0.35 * Math.sin(bgTime * 2.5 + p.phase);
+        bgCtx.save();
+        bgCtx.fillStyle = `rgba(${p.rgb}, ${(p.alpha * twinkle).toFixed(3)})`;
+        if (p.blur) {
+            bgCtx.shadowColor = `rgba(${p.rgb}, 0.8)`;
+            bgCtx.shadowBlur = 10;
         }
-
-        bgParticles.forEach(p => {
-            if (p.kind === 'bubble') {
-                p.y += p.vy;
-                p.x += Math.sin(bgTime * 1.1 + p.phase) * 0.4;
-                if (p.y < -15) { p.y = h + 15; p.x = Math.random() * w; }
-                bgCtx.strokeStyle = `rgba(186, 230, 253, ${p.alpha})`;
-                bgCtx.lineWidth = 1.2;
-                bgCtx.beginPath();
-                bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                bgCtx.stroke();
-            } else if (p.kind === 'plankton') {
-                p.y += p.vy;
-                p.x += Math.sin(bgTime * 0.9 + p.phase) * 0.3;
-                if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
-                const twinkle = 0.4 + 0.6 * Math.sin(bgTime * 2.4 + p.phase);
-                bgCtx.fillStyle = `rgba(34, 211, 238, ${p.alpha * twinkle})`;
-                bgCtx.beginPath();
-                bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                bgCtx.fill();
-            } else if (p.kind === 'fish') {
-                p.x += p.vx;
-                p.y += Math.sin(bgTime * 1.5 + p.phase) * 0.25;
-                if (p.vx > 0 && p.x > w + 40) p.x = -40;
-                if (p.vx < 0 && p.x < -40) p.x = w + 40;
-                bgCtx.save();
-                bgCtx.translate(p.x, p.y);
-                if (p.vx < 0) bgCtx.scale(-1, 1);
-                bgCtx.fillStyle = `rgba(125, 211, 252, ${p.alpha})`;
-                bgCtx.beginPath();
-                bgCtx.ellipse(0, 0, p.size, p.size * 0.45, 0, 0, Math.PI * 2);
-                bgCtx.moveTo(-p.size * 0.8, 0);
-                bgCtx.lineTo(-p.size * 1.55, -p.size * 0.45);
-                bgCtx.lineTo(-p.size * 1.55, p.size * 0.45);
-                bgCtx.closePath();
-                bgCtx.fill();
-                bgCtx.restore();
-            }
-        });
-    }
+        bgCtx.beginPath();
+        bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        bgCtx.fill();
+        bgCtx.restore();
+    });
 
     bgAnimId = requestAnimationFrame(renderBgFrame);
 }
