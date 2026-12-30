@@ -73,7 +73,8 @@ const STORAGE_KEYS = {
     SOUND_ENABLED: 'study_timer_sound_enabled_v3',
     LAST_CHIME_HOUR: 'study_timer_last_chime_hour_v3',
     TODOS: 'study_timer_todos_v3',
-    MEMO: 'study_timer_memo_v3'
+    MEMO: 'study_timer_memo_v3',
+    HIDE_TIME: 'study_timer_hide_time_v3'
 };
 
 const VALID_THEMES = ['black', 'navy', 'white', 'forest', 'warm', 'amethyst', 'dynamic'];
@@ -159,6 +160,26 @@ const authGoogleBtn = document.getElementById('authGoogleBtn');
 const toast = document.getElementById('toast');
 const toastMsg = document.getElementById('toastMsg');
 
+const togglePrivacyBtn = document.getElementById('togglePrivacyBtn');
+const togglePrivacyTodayBtn = document.getElementById('togglePrivacyTodayBtn');
+const eyeOpenIcon = document.getElementById('eyeOpenIcon');
+const eyeClosedIcon = document.getElementById('eyeClosedIcon');
+const eyeOpenIconToday = document.getElementById('eyeOpenIconToday');
+const eyeClosedIconToday = document.getElementById('eyeClosedIconToday');
+
+const devConsoleOpenBtn = document.getElementById('devConsoleOpenBtn');
+const devConsoleModal = document.getElementById('devConsoleModal');
+const devConsoleCloseBtn = document.getElementById('devConsoleCloseBtn');
+const devConsoleLog = document.getElementById('devConsoleLog');
+const devConsoleForm = document.getElementById('devConsoleForm');
+const devConsoleInput = document.getElementById('devConsoleInput');
+const devCheatPanel = document.getElementById('devCheatPanel');
+const cheatTimerH = document.getElementById('cheatTimerH');
+const cheatTimerM = document.getElementById('cheatTimerM');
+const cheatTimerS = document.getElementById('cheatTimerS');
+const cheatApplyTimerBtn = document.getElementById('cheatApplyTimerBtn');
+const cheatHistoryList = document.getElementById('cheatHistoryList');
+
 // === 状態変数 ===
 let history = [];
 let elapsedMs = 0;
@@ -171,27 +192,7 @@ let todos = [];
 let rafId = null;
 let toastTimer = null;
 let wakeLock = null; // 画面スリープ防止用
-
-// === ユーティリティ ===
-function getTodayKey() {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-}
-
-function formatTime(ms) {
-    const totalSec = Math.max(0, Math.floor(ms / 1000));
-    const h = Math.floor(totalSec / 3600);
-    const m = Math.floor((totalSec % 3600) / 60);
-    const s = totalSec % 60;
-    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
-
-function showToast(message) {
-    toastMsg.textContent = message;
-    toast.classList.remove('opacity-0');
+let hideStudyTime = false; // 累計・今日の勉強時間を隠すフラグ
     toast.classList.add('opacity-100');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
@@ -319,6 +320,8 @@ function loadState() {
         const savedTodos = localStorage.getItem(STORAGE_KEYS.TODOS);
         todos = savedTodos ? JSON.parse(savedTodos) : [];
         freeMemo.value = localStorage.getItem(STORAGE_KEYS.MEMO) || '';
+        hideStudyTime = localStorage.getItem(STORAGE_KEYS.HIDE_TIME) === 'true';
+        updatePrivacyIcons();
 
         applyTheme(savedTheme);
     } catch (e) {
@@ -555,8 +558,13 @@ function updateTimerUI() {
     const allTimeMs = totals.allTime + currentMs;
     const todayMs = totals.today + currentMs;
 
-    totalAllTimeDisplay.textContent = formatTime(allTimeMs);
-    totalTodayDisplay.textContent = formatTime(todayMs);
+    if (hideStudyTime) {
+        totalAllTimeDisplay.textContent = '**:**:**';
+        totalTodayDisplay.textContent = '**:**:**';
+    } else {
+        totalAllTimeDisplay.textContent = formatTime(allTimeMs);
+        totalTodayDisplay.textContent = formatTime(todayMs);
+    }
 
     // 1時間ごとのチャイムチェック
     const currentHourCount = Math.floor(todayMs / (3600 * 1000));
@@ -1183,3 +1191,157 @@ document.addEventListener('visibilitychange', () => {
         requestWakeLock();
     }
 });
+
+// === 8. 勉強時間の非表示（目玉アイコン） ===
+function updatePrivacyIcons() {
+    if (eyeOpenIcon && eyeClosedIcon) {
+        eyeOpenIcon.classList.toggle('hidden', hideStudyTime);
+        eyeClosedIcon.classList.toggle('hidden', !hideStudyTime);
+    }
+    if (eyeOpenIconToday && eyeClosedIconToday) {
+        eyeOpenIconToday.classList.toggle('hidden', hideStudyTime);
+        eyeClosedIconToday.classList.toggle('hidden', !hideStudyTime);
+    }
+}
+
+function toggleStudyTimeVisibility() {
+    hideStudyTime = !hideStudyTime;
+    try {
+        localStorage.setItem(STORAGE_KEYS.HIDE_TIME, String(hideStudyTime));
+    } catch (e) {}
+    updatePrivacyIcons();
+    updateTimerUI();
+}
+
+if (togglePrivacyBtn) togglePrivacyBtn.addEventListener('click', toggleStudyTimeVisibility);
+if (togglePrivacyTodayBtn) togglePrivacyTodayBtn.addEventListener('click', toggleStudyTimeVisibility);
+
+// === 9. 開発者向けコマンドコンソール（/cheat） ===
+function appendDevLog(text, colorClass = 'text-slate-400') {
+    if (!devConsoleLog) return;
+    const div = document.createElement('div');
+    div.className = colorClass;
+    div.textContent = text;
+    devConsoleLog.appendChild(div);
+    devConsoleLog.scrollTop = devConsoleLog.scrollHeight;
+}
+
+function syncCheatPanelValues() {
+    const currentMs = getCurrentElapsed();
+    const totalSec = Math.max(0, Math.floor(currentMs / 1000));
+    cheatTimerH.value = Math.floor(totalSec / 3600);
+    cheatTimerM.value = Math.floor((totalSec % 3600) / 60);
+    cheatTimerS.value = totalSec % 60;
+
+    cheatHistoryList.innerHTML = '';
+    if (history.length === 0) {
+        cheatHistoryList.innerHTML = '<li class="text-slate-500 text-[11px]">履歴はありません</li>';
+        return;
+    }
+
+    // 最新順に表示しつつ、元のindexで編集・削除
+    for (let i = history.length - 1; i >= 0; i--) {
+        const item = history[i];
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5';
+
+        const info = document.createElement('div');
+        info.className = 'truncate text-[11px]';
+        info.textContent = `${item.dateStr} ${item.timeStr} (${formatTime(item.durationMs)})`;
+
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center gap-1 shrink-0';
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.textContent = '-30m';
+        editBtn.title = '30分巻き戻す';
+        editBtn.className = 'px-1.5 py-0.5 rounded bg-amber-600/80 hover:bg-amber-500 text-white text-[10px] font-bold';
+        editBtn.addEventListener('click', () => {
+            history[i].durationMs = Math.max(0, history[i].durationMs - 30 * 60 * 1000);
+            try {
+                localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(history));
+            } catch (e) {}
+            scheduleCloudSync();
+            renderHistory();
+            updateTimerUI();
+            syncCheatPanelValues();
+            appendDevLog(`> [${item.dateStr}] を30分巻き戻しました`, 'text-amber-400');
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.textContent = '削除';
+        delBtn.className = 'px-1.5 py-0.5 rounded bg-rose-600/80 hover:bg-rose-500 text-white text-[10px] font-bold';
+        delBtn.addEventListener('click', () => {
+            history.splice(i, 1);
+            try {
+                localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(history));
+            } catch (e) {}
+            scheduleCloudSync();
+            renderHistory();
+            updateTimerUI();
+            syncCheatPanelValues();
+            appendDevLog(`> 履歴 [${item.dateStr} ${item.timeStr}] を削除しました`, 'text-rose-400');
+        });
+
+        actions.appendChild(editBtn);
+        actions.appendChild(delBtn);
+        li.appendChild(info);
+        li.appendChild(actions);
+        cheatHistoryList.appendChild(li);
+    }
+}
+
+if (devConsoleOpenBtn) {
+    devConsoleOpenBtn.addEventListener('click', () => {
+        devConsoleModal.classList.remove('hidden');
+        devConsoleModal.classList.add('flex');
+        devConsoleInput.focus();
+    });
+}
+
+if (devConsoleCloseBtn) {
+    devConsoleCloseBtn.addEventListener('click', () => {
+        devConsoleModal.classList.add('hidden');
+        devConsoleModal.classList.remove('flex');
+    });
+}
+
+if (devConsoleForm) {
+    devConsoleForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cmd = devConsoleInput.value.trim();
+        devConsoleInput.value = '';
+        if (!cmd) return;
+
+        appendDevLog(`> ${cmd}`, 'text-slate-200');
+        if (cmd === '/cheat') {
+            devCheatPanel.classList.remove('hidden');
+            syncCheatPanelValues();
+            appendDevLog('> Cheat mode unlocked. Edit timer or history below.', 'text-emerald-400');
+        } else if (cmd === '/clear') {
+            devConsoleLog.innerHTML = '<div>&gt; Log cleared.</div>';
+        } else {
+            appendDevLog(`> Unknown command: ${cmd}`, 'text-rose-400');
+        }
+    });
+}
+
+if (cheatApplyTimerBtn) {
+    cheatApplyTimerBtn.addEventListener('click', () => {
+        const h = Math.max(0, Number(cheatTimerH.value) || 0);
+        const m = Math.max(0, Math.min(59, Number(cheatTimerM.value) || 0));
+        const s = Math.max(0, Math.min(59, Number(cheatTimerS.value) || 0));
+        const newMs = (h * 3600 + m * 60 + s) * 1000;
+
+        elapsedMs = newMs;
+        if (isRunning) {
+            lastStartTime = Date.now();
+        }
+        saveTimerState();
+        updateTimerUI();
+        appendDevLog(`> Timer updated to ${formatTime(newMs)}`, 'text-sky-400');
+        showToast(`⏱ タイマーを ${formatTime(newMs)} に変更しました`);
+    });
+}
