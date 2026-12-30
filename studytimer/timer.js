@@ -285,13 +285,76 @@ function initBgParticles(theme) {
     const h = bgCanvas ? bgCanvas.height : window.innerHeight;
     bgParticles = [];
 
+    // 桜（アニメ風の舞い散る花びら）
+    if (theme === 'sakura') {
+        const count = 48;
+        for (let i = 0; i < count; i++) {
+            const depth = Math.random(); // 0=奥（小さく薄い）〜 1=手前（大きくボケ味）
+            bgParticles.push({
+                kind: 'sakura',
+                x: Math.random() * w,
+                y: Math.random() * h,
+                size: 5 + depth * 11,
+                speedY: 0.7 + depth * 1.1,
+                speedX: -0.6 - depth * 0.9,
+                swayAmp: 0.8 + Math.random() * 1.2,
+                swayFreq: 0.015 + Math.random() * 0.02,
+                angle: Math.random() * Math.PI * 2,
+                spin: (Math.random() - 0.5) * 0.04,
+                tilt: Math.random() * Math.PI,
+                tiltSpeed: 0.02 + Math.random() * 0.03,
+                phase: Math.random() * Math.PI * 2,
+                alpha: 0.35 + depth * 0.55,
+                blur: depth > 0.78
+            });
+        }
+        return;
+    }
+
+    // 紅葉（アニメ風の舞い散るもみじ＆いちょう）
+    if (theme === 'autumn') {
+        const count = 42;
+        const leafColors = [
+            ['#ef4444', '#b91c1c'], // 深紅のもみじ
+            ['#f97316', '#c2410c'], // 橙のもみじ
+            ['#fbbf24', '#d97706'], // 黄金のいちょう
+            ['#facc15', '#ca8a04']  // 明るい黄のいちょう
+        ];
+        for (let i = 0; i < count; i++) {
+            const depth = Math.random();
+            const isGinkgo = Math.random() > 0.5;
+            const pal = isGinkgo
+                ? leafColors[2 + Math.floor(Math.random() * 2)]
+                : leafColors[Math.floor(Math.random() * 2)];
+            bgParticles.push({
+                kind: 'leaf',
+                leafType: isGinkgo ? 'ginkgo' : 'maple',
+                colorMain: pal[0],
+                colorEdge: pal[1],
+                x: Math.random() * w,
+                y: Math.random() * h,
+                size: 7 + depth * 12,
+                speedY: 0.65 + depth * 1.0,
+                speedX: -0.4 - depth * 0.8,
+                swayAmp: 1.0 + Math.random() * 1.5,
+                swayFreq: 0.012 + Math.random() * 0.018,
+                angle: Math.random() * Math.PI * 2,
+                spin: (Math.random() - 0.5) * 0.035,
+                tilt: Math.random() * Math.PI,
+                tiltSpeed: 0.018 + Math.random() * 0.025,
+                phase: Math.random() * Math.PI * 2,
+                alpha: 0.4 + depth * 0.55,
+                blur: depth > 0.78
+            });
+        }
+        return;
+    }
+
     // 高級感のある柔らかな光の球体（オーブ）と繊細なダスト粒子を共通で生成
     const configs = {
         snow:     { count: 55, orbs: 4, dir: 1,  speed: 0.35, color: '226, 232, 240' },
         beach:    { count: 40, orbs: 5, dir: -1, speed: 0.25, color: '186, 230, 253' },
         mountain: { count: 45, orbs: 4, dir: 0,  speed: 0.2,  color: '254, 215, 170' },
-        sakura:   { count: 50, orbs: 5, dir: 1,  speed: 0.3,  color: '251, 207, 232' },
-        autumn:   { count: 45, orbs: 4, dir: 1,  speed: 0.28, color: '253, 186, 116' },
         deepsea:  { count: 60, orbs: 5, dir: -1, speed: 0.22, color: '103, 232, 249' }
     };
     const cfg = configs[theme] || configs.snow;
@@ -332,6 +395,145 @@ function renderBgFrame() {
     const w = bgCanvas.width;
     const h = bgCanvas.height;
     bgTime += 0.008;
+
+    // 桜：アニメ風の春空・光芒・舞い散る桜の花びら
+    if (bgTheme === 'sakura') {
+        const sky = bgCtx.createLinearGradient(0, 0, w, h);
+        sky.addColorStop(0, '#2b1830');   // 深い春宵の紫
+        sky.addColorStop(0.45, '#59294c'); // 柔らかな桜霞
+        sky.addColorStop(1, '#1e1021');
+        bgCtx.fillStyle = sky;
+        bgCtx.fillRect(0, 0, w, h);
+
+        // 右上から差し込む柔らかい春光の光芒
+        const sun = bgCtx.createRadialGradient(w * 0.82, h * 0.12, 10, w * 0.82, h * 0.12, Math.max(w, h) * 0.65);
+        sun.addColorStop(0, 'rgba(255, 228, 240, 0.32)');
+        sun.addColorStop(0.35, 'rgba(244, 114, 182, 0.16)');
+        sun.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        bgCtx.fillStyle = sun;
+        bgCtx.fillRect(0, 0, w, h);
+
+        // 桜の花びら描画
+        bgParticles.forEach(p => {
+            p.y += p.speedY;
+            p.x += p.speedX + Math.sin(bgTime * 2 + p.phase) * p.swayAmp;
+            p.angle += p.spin;
+            p.tilt += p.tiltSpeed;
+
+            if (p.y > h + 30) { p.y = -25; p.x = Math.random() * (w + 150); }
+            if (p.x < -30) { p.x = w + 25; p.y = Math.random() * h; }
+
+            const scaleY = 0.35 + Math.abs(Math.cos(p.tilt)) * 0.65;
+            bgCtx.save();
+            bgCtx.translate(p.x, p.y);
+            bgCtx.rotate(p.angle);
+            bgCtx.scale(1, scaleY);
+            bgCtx.globalAlpha = p.alpha;
+            if (p.blur) {
+                bgCtx.shadowColor = 'rgba(251, 207, 232, 0.8)';
+                bgCtx.shadowBlur = 10;
+            }
+
+            const g = bgCtx.createLinearGradient(0, -p.size, 0, p.size);
+            g.addColorStop(0, '#fff1f2');
+            g.addColorStop(0.55, '#fbcfe8');
+            g.addColorStop(1, '#f472b6');
+            bgCtx.fillStyle = g;
+
+            // 切り込みのある桜の花びらの形
+            const s = p.size;
+            bgCtx.beginPath();
+            bgCtx.moveTo(0, s * 0.8);
+            bgCtx.bezierCurveTo(-s * 0.9, s * 0.2, -s * 0.75, -s * 0.8, -s * 0.18, -s * 0.85);
+            bgCtx.lineTo(0, -s * 0.55);
+            bgCtx.lineTo(s * 0.18, -s * 0.85);
+            bgCtx.bezierCurveTo(s * 0.75, -s * 0.8, s * 0.9, s * 0.2, 0, s * 0.8);
+            bgCtx.closePath();
+            bgCtx.fill();
+            bgCtx.restore();
+        });
+
+        bgAnimId = requestAnimationFrame(renderBgFrame);
+        return;
+    }
+
+    // 紅葉：アニメ風の茜色夕空・逆光・舞い散るもみじといちょう
+    if (bgTheme === 'autumn') {
+        const sky = bgCtx.createLinearGradient(0, 0, w, h);
+        sky.addColorStop(0, '#2a1015');   // 夕暮れの上空
+        sky.addColorStop(0.5, '#6b2313'); // 燃えるような茜色
+        sky.addColorStop(1, '#1a0a06');
+        bgCtx.fillStyle = sky;
+        bgCtx.fillRect(0, 0, w, h);
+
+        // 左下から差し込む温かな夕陽の逆光
+        const sunset = bgCtx.createRadialGradient(w * 0.18, h * 0.85, 10, w * 0.18, h * 0.85, Math.max(w, h) * 0.7);
+        sunset.addColorStop(0, 'rgba(254, 215, 170, 0.35)');
+        sunset.addColorStop(0.3, 'rgba(249, 115, 22, 0.18)');
+        sunset.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        bgCtx.fillStyle = sunset;
+        bgCtx.fillRect(0, 0, w, h);
+
+        // もみじ・いちょう描画
+        bgParticles.forEach(p => {
+            p.y += p.speedY;
+            p.x += p.speedX + Math.sin(bgTime * 1.8 + p.phase) * p.swayAmp;
+            p.angle += p.spin;
+            p.tilt += p.tiltSpeed;
+
+            if (p.y > h + 35) { p.y = -30; p.x = Math.random() * (w + 180); }
+            if (p.x < -35) { p.x = w + 30; p.y = Math.random() * h; }
+
+            const scaleX = 0.4 + Math.abs(Math.cos(p.tilt)) * 0.6;
+            bgCtx.save();
+            bgCtx.translate(p.x, p.y);
+            bgCtx.rotate(p.angle);
+            bgCtx.scale(scaleX, 1);
+            bgCtx.globalAlpha = p.alpha;
+            if (p.blur) {
+                bgCtx.shadowColor = p.colorMain;
+                bgCtx.shadowBlur = 10;
+            }
+
+            const s = p.size;
+            const g = bgCtx.createLinearGradient(0, -s, 0, s);
+            g.addColorStop(0, p.colorMain);
+            g.addColorStop(1, p.colorEdge);
+            bgCtx.fillStyle = g;
+
+            if (p.leafType === 'ginkgo') {
+                // いちょうの扇形の葉
+                bgCtx.beginPath();
+                bgCtx.moveTo(0, s * 0.7);
+                bgCtx.lineTo(-s * 0.95, -s * 0.2);
+                bgCtx.quadraticCurveTo(-s * 0.6, -s * 0.95, -s * 0.1, -s * 0.85);
+                bgCtx.lineTo(0, -s * 0.4);
+                bgCtx.lineTo(s * 0.1, -s * 0.85);
+                bgCtx.quadraticCurveTo(s * 0.6, -s * 0.95, s * 0.95, -s * 0.2);
+                bgCtx.closePath();
+                bgCtx.fill();
+            } else {
+                // もみじの5枚尖った葉
+                bgCtx.beginPath();
+                const lobes = 5;
+                for (let i = 0; i < lobes * 2; i++) {
+                    const rad = (i % 2 === 0 ? s : s * 0.42);
+                    const a = -Math.PI / 2 + (i - lobes) * 0.34;
+                    const x = Math.cos(a) * rad;
+                    const y = Math.sin(a) * rad;
+                    if (i === 0) bgCtx.moveTo(x, y);
+                    else bgCtx.lineTo(x, y);
+                }
+                bgCtx.lineTo(0, s * 0.65);
+                bgCtx.closePath();
+                bgCtx.fill();
+            }
+            bgCtx.restore();
+        });
+
+        bgAnimId = requestAnimationFrame(renderBgFrame);
+        return;
+    }
 
     // テーマごとの上質で深いベースグラデーションとオーブ配色
     const palettes = {
