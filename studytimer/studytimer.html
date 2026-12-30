@@ -14,7 +14,9 @@
     <link rel="stylesheet" href="timer.css">
 </head>
 <body class="antialiased selection:bg-blue-500 selection:text-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
+    <!-- 季節・自然・風景アニメーション用背景キャンバス -->
+    <canvas id="bgCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
         <!-- ヘッダー -->
         <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
             <div class="flex items-center gap-3">
@@ -47,6 +49,13 @@
                         <button type="button" data-theme-set="warm" title="ウォーム" aria-label="ウォーム" class="theme-swatch w-6 h-6 rounded-full border-2 border-slate-400/50 bg-[#f6f1e9]"></button>
                         <button type="button" data-theme-set="amethyst" title="アメジスト" aria-label="アメジスト" class="theme-swatch w-6 h-6 rounded-full border-2 border-slate-500/40 bg-[#181028]"></button>
                         <button type="button" data-theme-set="dynamic" title="ダイナミック（勉強時間で変化）" aria-label="ダイナミック" class="theme-swatch w-6 h-6 rounded-full border-2 border-slate-400/50" style="background: linear-gradient(135deg, #ffffff 0%, #bae6fd 35%, #ddd6fe 70%, #fbcfe8 100%);"></button>
+                        <span class="w-px h-4 bg-slate-500/30 mx-0.5"></span>
+                        <button type="button" data-theme-set="snow" title="雪の風景（雪が降る）" aria-label="雪" class="theme-swatch w-6 h-6 rounded-full border-2 border-slate-400/50 flex items-center justify-center text-[11px]" style="background: linear-gradient(180deg, #1e293b 0%, #475569 100%);">❄</button>
+                        <button type="button" data-theme-set="beach" title="砂浜の風景（波が引く）" aria-label="砂浜" class="theme-swatch w-6 h-6 rounded-full border-2 border-slate-400/50 flex items-center justify-center text-[11px]" style="background: linear-gradient(180deg, #0ea5e9 0%, #fde68a 100%);">🌊</button>
+                        <button type="button" data-theme-set="mountain" title="高い山の風景（雲海）" aria-label="高山" class="theme-swatch w-6 h-6 rounded-full border-2 border-slate-400/50 flex items-center justify-center text-[11px]" style="background: linear-gradient(180deg, #f97316 0%, #334155 100%);">⛰</button>
+                        <button type="button" data-theme-set="sakura" title="春の桜（花びらが舞う）" aria-label="桜" class="theme-swatch w-6 h-6 rounded-full border-2 border-pink-300/60 flex items-center justify-center text-[11px]" style="background: linear-gradient(180deg, #fdf2f8 0%, #f9a8d4 100%);">🌸</button>
+                        <button type="button" data-theme-set="autumn" title="秋の紅葉（もみじといちょう）" aria-label="紅葉" class="theme-swatch w-6 h-6 rounded-full border-2 border-orange-300/60 flex items-center justify-center text-[11px]" style="background: linear-gradient(180deg, #fef3c7 0%, #ea580c 100%);">🍁</button>
+                        <button type="button" data-theme-set="deepsea" title="深海（泡と光の筋）" aria-label="深海" class="theme-swatch w-6 h-6 rounded-full border-2 border-cyan-400/50 flex items-center justify-center text-[11px]" style="background: linear-gradient(180deg, #0c4a6e 0%, #020617 100%);">🫧</button>
                     </div>
                 </div>
             </div>
