@@ -77,7 +77,7 @@ const STORAGE_KEYS = {
     HIDE_TIME: 'study_timer_hide_time_v3'
 };
 
-const VALID_THEMES = ['black', 'navy', 'white', 'forest', 'warm', 'amethyst', 'dynamic'];
+const VALID_THEMES = ['black', 'navy', 'white', 'forest', 'warm', 'amethyst', 'dynamic', 'snow', 'beach', 'mountain', 'sakura', 'autumn', 'deepsea'];
 
 // === DOM 要素 ===
 const htmlEl = document.documentElement;
@@ -237,15 +237,257 @@ function applyTheme(theme) {
     if (safeTheme !== 'dynamic') {
         document.body.style.background = '';
     }
+    startBgAnimation(safeTheme);
     updateTimerUI();
 }
+// === 10. 季節・自然・風景キャンバスアニメーション ===
+const bgCanvas = document.getElementById('bgCanvas');
+const bgCtx = bgCanvas ? bgCanvas.getContext('2d') : null;
+let bgAnimId = null;
+let bgParticles = [];
+let bgTheme = null;
+let bgTime = 0;
 
-// === 1.5. ダイナミック背景の更新（最初は真っ白→時間経過で透明感のある色へ） ===
-function updateDynamicBackground(todayMs) {
-    if (htmlEl.getAttribute('data-theme') !== 'dynamic') {
-        document.body.style.background = '';
+function resizeBgCanvas() {
+    if (!bgCanvas) return;
+    bgCanvas.width = window.innerWidth;
+    bgCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeBgCanvas);
+resizeBgCanvas();
+
+function initBgParticles(theme) {
+    const w = bgCanvas ? bgCanvas.width : window.innerWidth;
+    const h = bgCanvas ? bgCanvas.height : window.innerHeight;
+    bgParticles = [];
+
+    if (theme === 'snow') {
+        for (let i = 0; i < 90; i++) {
+            bgParticles.push({
+                x: Math.random() * w,
+                y: Math.random() * h,
+                r: Math.random() * 2.8 + 1.2,
+                vy: Math.random() * 1.1 + 0.5,
+                vx: Math.random() * 0.6 - 0.3,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+    } else if (theme === 'sakura') {
+        // 春の桜の花びら
+        for (let i = 0; i < 45; i++) {
+            bgParticles.push({
+                x: Math.random() * w,
+                y: Math.random() * h,
+                size: Math.random() * 5 + 6,
+                vy: Math.random() * 1.0 + 0.6,
+                vx: Math.random() * 0.8 + 0.2,
+                angle: Math.random() * Math.PI * 2,
+                spin: (Math.random() - 0.5) * 0.04,
+                phase: Math.random() * Math.PI * 2,
+                color: Math.random() > 0.4 ? '#fbcfe8' : '#f9a8d4'
+            });
+        }
+    } else if (theme === 'autumn') {
+        // 秋の紅葉（もみじといちょう）
+        for (let i = 0; i < 36; i++) {
+            const isGinkgo = Math.random() > 0.5;
+            bgParticles.push({
+                type: isGinkgo ? 'ginkgo' : 'maple',
+                x: Math.random() * w,
+                y: Math.random() * h,
+                size: Math.random() * 6 + 9,
+                vy: Math.random() * 1.1 + 0.55,
+                vx: Math.random() * 0.7 - 0.2,
+                angle: Math.random() * Math.PI * 2,
+                spin: (Math.random() - 0.5) * 0.035,
+                phase: Math.random() * Math.PI * 2,
+                color: isGinkgo
+                    ? (Math.random() > 0.5 ? '#facc15' : '#eab308')
+                    : (Math.random() > 0.5 ? '#ef4444' : '#ea580c')
+            });
+        }
+    } else if (theme === 'deepsea') {
+        // 深海の気泡と発光プランクトン
+        for (let i = 0; i < 65; i++) {
+            const isBubble = Math.random() > 0.35;
+            bgParticles.push({
+                isBubble,
+                x: Math.random() * w,
+                y: Math.random() * h,
+                r: isBubble ? Math.random() * 4.5 + 1.5 : Math.random() * 2 + 0.8,
+                vy: isBubble ? -(Math.random() * 0.9 + 0.4) : -(Math.random() * 0.3 + 0.1),
+                phase: Math.random() * Math.PI * 2,
+                alpha: isBubble ? Math.random() * 0.35 + 0.15 : Math.random() * 0.6 + 0.25
+            });
+        }
+    }
+}
+
+function drawSakuraPetal(ctx, p) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.angle);
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(0, -p.size * 0.5);
+    ctx.bezierCurveTo(p.size * 0.6, -p.size * 0.8, p.size * 0.8, p.size * 0.4, 0, p.size * 0.7);
+    ctx.bezierCurveTo(-p.size * 0.8, p.size * 0.4, -p.size * 0.6, -p.size * 0.8, 0, -p.size * 0.5);
+    ctx.fill();
+    ctx.restore();
+}
+
+function drawAutumnLeaf(ctx, p) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.angle);
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = 0.85;
+    if (p.type === 'ginkgo') {
+        // いちょうの扇形
+        ctx.beginPath();
+        ctx.moveTo(0, p.size * 0.6);
+        ctx.arc(0, 0, p.size * 0.7, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.closePath();
+        ctx.fill();
+    } else {
+        // もみじの簡易的な星形シルエット
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+            const a = (i * Math.PI * 2) / 5 - Math.PI / 2;
+            const x1 = Math.cos(a) * p.size * 0.85;
+            const y1 = Math.sin(a) * p.size * 0.85;
+            const x2 = Math.cos(a + Math.PI / 5) * p.size * 0.32;
+            const y2 = Math.sin(a + Math.PI / 5) * p.size * 0.32;
+            if (i === 0) ctx.moveTo(x1, y1);
+            else ctx.lineTo(x1, y1);
+            ctx.lineTo(x2, y2);
+        }
+        ctx.closePath();
+        ctx.fill();
+    }
+    ctx.restore();
+}
+
+function renderBgFrame() {
+    if (!bgCtx || !bgCanvas) return;
+    const w = bgCanvas.width;
+    const h = bgCanvas.height;
+    bgTime += 0.016;
+    bgCtx.clearRect(0, 0, w, h);
+
+    if (bgTheme === 'sakura') {
+        const grad = bgCtx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, '#fdf2f8');
+        grad.addColorStop(0.55, '#fce7f3');
+        grad.addColorStop(1, '#fbcfe8');
+        bgCtx.fillStyle = grad;
+        bgCtx.fillRect(0, 0, w, h);
+
+        bgParticles.forEach(p => {
+            p.y += p.vy;
+            p.x += p.vx + Math.sin(bgTime * 1.5 + p.phase) * 0.6;
+            p.angle += p.spin;
+            if (p.y > h + 20) { p.y = -20; p.x = Math.random() * w; }
+            if (p.x > w + 20) p.x = -20;
+            drawSakuraPetal(bgCtx, p);
+        });
+    } else if (bgTheme === 'autumn') {
+        const grad = bgCtx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, '#7c2d12');
+        grad.addColorStop(0.45, '#9a3412');
+        grad.addColorStop(1, '#451a03');
+        bgCtx.fillStyle = grad;
+        bgCtx.fillRect(0, 0, w, h);
+
+        bgParticles.forEach(p => {
+            p.y += p.vy;
+            p.x += p.vx + Math.sin(bgTime * 1.2 + p.phase) * 0.9;
+            p.angle += p.spin;
+            if (p.y > h + 25) { p.y = -25; p.x = Math.random() * w; }
+            if (p.x > w + 25) p.x = -25;
+            if (p.x < -25) p.x = w + 25;
+            drawAutumnLeaf(bgCtx, p);
+        });
+    } else if (bgTheme === 'deepsea') {
+        // 深海グラデーション
+        const grad = bgCtx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, '#0c4a6e');
+        grad.addColorStop(0.35, '#082f49');
+        grad.addColorStop(1, '#020617');
+        bgCtx.fillStyle = grad;
+        bgCtx.fillRect(0, 0, w, h);
+
+        // 水面から差し込む光の筋（ゴッドレイ）
+        for (let i = 0; i < 4; i++) {
+            const rayX = w * (0.18 + i * 0.22) + Math.sin(bgTime * 0.4 + i) * 35;
+            const rayGrad = bgCtx.createLinearGradient(rayX, 0, rayX + 90, h * 0.85);
+            rayGrad.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
+            rayGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            bgCtx.fillStyle = rayGrad;
+            bgCtx.beginPath();
+            bgCtx.moveTo(rayX - 40, 0);
+            bgCtx.lineTo(rayX + 70, 0);
+            bgCtx.lineTo(rayX + 200, h * 0.9);
+            bgCtx.lineTo(rayX - 10, h * 0.9);
+            bgCtx.closePath();
+            bgCtx.fill();
+        }
+
+        // 立ち上る気泡と発光プランクトン
+        bgParticles.forEach(p => {
+            p.y += p.vy;
+            p.x += Math.sin(bgTime * 1.1 + p.phase) * 0.35;
+            if (p.y < -15) { p.y = h + 15; p.x = Math.random() * w; }
+
+            if (p.isBubble) {
+                bgCtx.strokeStyle = `rgba(186, 230, 253, ${p.alpha})`;
+                bgCtx.lineWidth = 1;
+                bgCtx.beginPath();
+                bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                bgCtx.stroke();
+            } else {
+                const twinkle = 0.5 + 0.5 * Math.sin(bgTime * 2.5 + p.phase);
+                bgCtx.fillStyle = `rgba(34, 211, 238, ${p.alpha * twinkle})`;
+                bgCtx.beginPath();
+                bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                bgCtx.fill();
+            }
+        });
+    } else if (bgTheme === 'snow') {
+        const grad = bgCtx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, '#0f172a');
+        grad.addColorStop(1, '#334155');
+        bgCtx.fillStyle = grad;
+        bgCtx.fillRect(0, 0, w, h);
+        bgCtx.fillStyle = 'rgba(255,255,255,0.85)';
+        bgParticles.forEach(p => {
+            p.y += p.vy;
+            p.x += p.vx + Math.sin(bgTime + p.phase) * 0.3;
+            if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
+            bgCtx.beginPath();
+            bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            bgCtx.fill();
+        });
+    }
+
+    bgAnimId = requestAnimationFrame(renderBgFrame);
+}
+
+function startBgAnimation(theme) {
+    if (bgAnimId) {
+        cancelAnimationFrame(bgAnimId);
+        bgAnimId = null;
+    }
+    bgTheme = theme;
+    if (!['snow', 'beach', 'mountain', 'sakura', 'autumn', 'deepsea'].includes(theme)) {
+        if (bgCtx && bgCanvas) bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
         return;
     }
+    resizeBgCanvas();
+    initBgParticles(theme);
+    renderBgFrame();
+}
     const goalMs = Math.max(goalMinutes * 60 * 1000, 60 * 1000);
     const progress = Math.min(todayMs / goalMs, 1);
 
@@ -443,6 +685,7 @@ function applyRemoteState(data) {
             themeButtons.forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.themeSet === data.theme);
             });
+            startSceneAnimation(data.theme);
         }
 
         // ローカルにもキャッシュ保存
@@ -1366,3 +1609,67 @@ if (cheatApplyTimerBtn) {
         showToast(`⏱ タイマーを ${formatTime(newMs)} に変更しました`);
     });
 }
+
+// === 10. 季節・自然・風景アニメーション描画 ===
+const bgCanvas = document.getElementById('bgCanvas');
+const bgCtx = bgCanvas ? bgCanvas.getContext('2d') : null;
+let bgAnimId = null;
+let bgParticles = [];
+let bgTime = 0;
+
+function resizeBgCanvas() {
+    if (!bgCanvas) return;
+    bgCanvas.width = window.innerWidth;
+    bgCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeBgCanvas);
+
+function initBgParticles(theme) {
+    if (!bgCanvas) return;
+    resizeBgCanvas();
+    const w = bgCanvas.width;
+    const h = bgCanvas.height;
+    bgParticles = [];
+
+    if (theme === 'snow') {
+        for (let i = 0; i < 80; i++) {
+            bgParticles.push({
+                x: Math.random() * w,
+                y: Math.random() * h,
+                r: 1.5 + Math.random() * 3,
+                speedY: 0.6 + Math.random() * 1.4,
+                speedX: -0.4 + Math.random() * 0.8,
+                alpha: 0.4 + Math.random() * 0.55
+            });
+        }
+    } else if (theme === 'sakura') {
+        for (let i = 0; i < 48; i++) {
+            bgParticles.push({
+                x: Math.random() * w,
+                y: Math.random() * h,
+                size: 6 + Math.random() * 7,
+                speedY: 0.8 + Math.random() * 1.1,
+                speedX: 0.4 + Math.random() * 0.9,
+                swayAmp: 0.8 + Math.random() * 1.6,
+                swaySpeed: 0.015 + Math.random() * 0.02,
+                angle: Math.random() * Math.PI * 2,
+                rotSpeed: -0.025 + Math.random() * 0.05,
+                phase: Math.random() * Math.PI * 2,
+                color: Math.random() > 0.35 ? 'rgba(251, 207, 232, 0.9)' : 'rgba(249, 168, 212, 0.85)'
+            });
+        }
+    } else if (theme === 'autumn') {
+        for (let i = 0; i < 42; i++) {
+            const isGinkgo = Math.random() > 0.5;
+            bgParticles.push({
+                type: isGinkgo ? 'ginkgo' : 'maple',
+                x: Math.random() * w,
+                y: Math.random() * h,
+                size: 8 + Math.random() * 9,
+                speedY: 0.7 + Math.random() * 1.0,
+                speedX: 0.3 + Math.random() * 0.7,
+                swayAmp: 1.0 + Math.random() * 1.8,
+                swaySpeed: 0.012 + Math.random() * 0.018,
+                angle: Math.random() * Math.PI * 2,
+                rotSpeed: -0.02 + Math.random() * 0.04,
+                phase:
