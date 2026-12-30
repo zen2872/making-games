@@ -58,7 +58,18 @@
                 <div class="relative z-10">
                     <div class="flex items-center justify-between mb-1">
                         <span class="text-xs sm:text-sm font-medium opacity-90">全期間の累計勉強時間</span>
-                        <span class="text-[11px] bg-white/20 px-2 py-0.5 rounded-full">自動保存</span>
+                        <div class="flex items-center gap-2">
+                            <button id="togglePrivacyBtn" type="button" title="勉強時間を隠す / 表示する" class="p-1 rounded-full bg-white/15 hover:bg-white/25 transition-colors">
+                                <svg id="eyeOpenIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                </svg>
+                                <svg id="eyeClosedIcon" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path>
+                                </svg>
+                            </button>
+                            <span class="text-[11px] bg-white/20 px-2 py-0.5 rounded-full">自動保存</span>
+                        </div>
                     </div>
                     <div id="totalAllTimeDisplay" class="font-display text-3xl sm:text-4xl font-bold tracking-wider">00:00:00</div>
                 </div>
@@ -66,7 +77,18 @@
             <div class="theme-card rounded-2xl p-5 shadow-sm">
                 <div class="flex items-center justify-between mb-1">
                     <span class="text-xs sm:text-sm font-medium theme-text-secondary">今日の勉強時間</span>
-                    <span id="todayDateLabel" class="text-xs theme-text-muted">--/--</span>
+                    <div class="flex items-center gap-2">
+                        <button id="togglePrivacyTodayBtn" type="button" title="勉強時間を隠す / 表示する" class="p-1 rounded-full theme-subtle hover:opacity-80 transition-opacity">
+                            <svg id="eyeOpenIconToday" class="w-3.5 h-3.5 theme-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                            <svg id="eyeClosedIconToday" class="w-3.5 h-3.5 theme-text-muted hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path>
+                            </svg>
+                        </button>
+                        <span id="todayDateLabel" class="text-xs theme-text-muted">--/--</span>
+                    </div>
                 </div>
                 <div id="totalTodayDisplay" class="font-display text-3xl sm:text-4xl font-bold tracking-wider theme-accent-text">00:00:00</div>
             </div>
@@ -358,7 +380,59 @@
         <div id="toastMsg" class="px-4 py-2.5 rounded-full text-xs font-semibold shadow-xl theme-accent-btn"></div>
     </div>
 
-    <!-- 外部JS（キャッシュ回避のため ?v=3 を付与） -->
-    <script type="module" src="timer.js?v=3"></script>
+    <!-- 開発者向け隠しボタン（右下隅に小さく薄く配置） -->
+    <button id="devConsoleOpenBtn" type="button" title="" aria-label="Console" class="fixed bottom-2 right-2 z-40 w-6 h-6 flex items-center justify-center rounded text-[10px] font-mono-num theme-text-muted opacity-20 hover:opacity-70 transition-opacity select-none">
+        &gt;_
+    </button>
+
+    <!-- 開発者コマンドコンソール モーダル -->
+    <div id="devConsoleModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-[#0c0e14] border border-slate-700/80 text-slate-200 rounded-2xl p-5 max-w-md w-full shadow-2xl font-mono-num text-xs">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-800">
+                <span class="text-emerald-400 font-bold">DEV_CONSOLE v1.0</span>
+                <button id="devConsoleCloseBtn" type="button" class="text-slate-500 hover:text-slate-200 text-base leading-none">×</button>
+            </div>
+
+            <!-- コマンドログ出力 -->
+            <div id="devConsoleLog" class="bg-black/50 rounded-xl p-3 h-28 overflow-y-auto mb-3 space-y-1 text-[11px] text-slate-400">
+                <div>&gt; Console ready. Type a command...</div>
+            </div>
+
+            <!-- コマンド入力欄 -->
+            <form id="devConsoleForm" class="flex gap-2 mb-3">
+                <span class="text-emerald-400 self-center">&gt;</span>
+                <input id="devConsoleInput" type="text" autocomplete="off" placeholder="/command" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-100 focus:outline-none focus:border-emerald-500">
+                <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">実行</button>
+            </form>
+
+            <!-- /cheat 入力後に表示される編集パネル -->
+            <div id="devCheatPanel" class="hidden border-t border-slate-800 pt-3 space-y-3">
+                <div class="text-amber-400 font-bold">[CHEAT MODE UNLOCKED]</div>
+
+                <!-- 現在の計測タイマーを直接変更・巻き戻し -->
+                <div class="bg-slate-900/70 rounded-xl p-3 space-y-2">
+                    <div class="text-slate-300 font-semibold">現在のタイマー時間を変更</div>
+                    <div class="flex items-center gap-1.5">
+                        <input id="cheatTimerH" type="number" min="0" value="0" class="w-12 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-center">
+                        <span>h</span>
+                        <input id="cheatTimerM" type="number" min="0" max="59" value="0" class="w-12 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-center">
+                        <span>m</span>
+                        <input id="cheatTimerS" type="number" min="0" max="59" value="0" class="w-12 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-center">
+                        <span>s</span>
+                        <button id="cheatApplyTimerBtn" type="button" class="ml-auto px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white font-bold">適用</button>
+                    </div>
+                </div>
+
+                <!-- 過去の勉強履歴を個別編集・削除 -->
+                <div class="bg-slate-900/70 rounded-xl p-3 space-y-2">
+                    <div class="text-slate-300 font-semibold">勉強履歴の修正・削除（最新順）</div>
+                    <ul id="cheatHistoryList" class="space-y-1.5 max-h-40 overflow-y-auto pr-1"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 外部JS（キャッシュ回避のため ?v=4 を付与） -->
+    <script type="module" src="timer.js?v=4"></script>
 </body>
 </html>
