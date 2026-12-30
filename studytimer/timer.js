@@ -193,6 +193,27 @@ let rafId = null;
 let toastTimer = null;
 let wakeLock = null; // 画面スリープ防止用
 let hideStudyTime = false; // 累計・今日の勉強時間を隠すフラグ
+
+// === ユーティリティ ===
+function getTodayKey() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function formatTime(ms) {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function showToast(message) {
+    toastMsg.textContent = message;
+    toast.classList.remove('opacity-0');
     toast.classList.add('opacity-100');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
